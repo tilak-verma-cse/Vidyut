@@ -325,9 +325,43 @@ def test_synthetic_dataset_generator():
     print("PASS test_synthetic_dataset_generator (6 ChatML rows)")
 
 
+def test_guide_luck_and_match(chart):
+    import guide
+    hor = horizons.compute_horizons(chart, "2026-12-02")
+    for cat in guide.CATEGORIES:
+        L = guide.luck_of_day(chart, hor, cat)
+        assert 5 <= L["score"] <= 99 and 1 <= L["stars"] <= 5 and L["headline"]
+        assert len(L["week"]) == 7 and L["lucky"]["time"]
+    other = engine.compute_chart({"name": "B", "year": 1995, "month": 7, "day": 4, "hour": 9, "minute": 30,
+                                  "second": 0, "tz": 5.5, "lat": 19.076, "lon": 72.877, "gender": "female", "place": "Mumbai"})
+    for rel in guide.WEIGHTS:
+        M = guide.compatibility(chart, other, rel)
+        assert 5 <= M["overall"] <= 98 and len(M["areas"]) == 5
+        t = M["systems"]["ashtakoota"]
+        assert 0 <= t["score"] <= 36 and len(t["table"]) == 8
+        assert sum(r["max"] for r in t["table"]) == 36
+    sym = guide.ashtakoota(chart, other)["total"]
+    assert abs(sym - guide.ashtakoota(other, chart)["total"]) < 0.01, "Guna Milan must be symmetric"
+    import datetime as _d
+    bd = guide.best_days(chart, "interview", _d.date(2026, 12, 2), 30)
+    assert len(bd["best"]) == 8 and all(5 <= b["score"] <= 99 for b in bd["best"]) and bd["avoid"]
+    pl = guide.plan(chart, _d.date(2026, 12, 2), 14)
+    assert len(pl["days"]) == 14 and all("\u2013" in d["time"] for d in pl["days"])
+    gm = guide.group_matrix([chart, other, chart], "friend")
+    assert gm["best"] and len(gm["matrix"]) == 3 and gm["matrix"][0][1] == gm["matrix"][1][0]
+    cal = guide.calendar(chart, 2026, 12)
+    assert cal["events"] and len(cal["days"]) == 31
+    tl = guide.timeline(chart, [{"date": "2020-05-01", "title": "x", "kind": "good"}, {"date": "2022-05-01", "title": "y", "kind": "hard"}])
+    assert len(tl["events"]) == 2 and tl["insights"]
+    assert guide.confidence(chart)["level"] in ("High", "Approximate")
+    assert guide.luck_of_day(chart, hor)["habits"]
+    print("PASS test_guide_luck_and_match")
+
+
 if __name__ == "__main__":
     chart = test_engine_and_polar_cache()
     test_horizons(chart)
+    test_guide_luck_and_match(chart)
     test_security_unit()
     test_chatbot_horizons_and_vidyut_llm(chart)
     test_http_security_and_routes()

@@ -13,6 +13,7 @@ sys.path.insert(0, THIS_DIR)
 
 import engine
 import horizons
+import guide
 import chatbot
 import security
 from supabase_store import SupabaseClient, AuthError
@@ -122,7 +123,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
             if not ok:
                 self._send_json({"error": "Chat rate limit exceeded (20/min)."}, 429, {"Retry-After": ra})
                 return False
-        elif path in ("/api/chart", "/api/horizons", "/api/date"):
+        elif path in ("/api/chart", "/api/horizons", "/api/date", "/api/luck", "/api/match", "/api/bestday", "/api/plan", "/api/group", "/api/timeline", "/api/calendar"):
             ok, ra = LIMITER.check(f"calc:{ip}", 30, 60)
             if not ok:
                 self._send_json({"error": "Calculation rate limit exceeded (30/min)."}, 429, {"Retry-After": ra})
@@ -246,6 +247,52 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     "date_analysis": dinfo,
                     "best_combo": engine.synthesize_best_combo(chart, dinfo),
                 })
+
+            if p == "/api/luck":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                dt = security.validate_date_str(body.get("date") or datetime.date.today().isoformat())
+                chart = engine.compute_chart(prof)
+                hor = horizons.compute_horizons(chart, dt)
+                cat = security.clean_text(body.get("category"), 16, "overall")
+                return self._send_json({"luck": guide.luck_of_day(chart, hor, cat)})
+
+            if p in ("/api/bestday", "/api/plan", "/api/calendar", "/api/timeline"):
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                chart = engine.compute_chart(prof)
+                if p == "/api/calendar":
+                    y = int(body.get("year") or datetime.date.today().year)
+                    mo = int(body.get("month") or datetime.date.today().month)
+                    if not (1800 <= y <= 2200 and 1 <= mo <= 12):
+                        raise security.ValidationError("Invalid year or month.")
+                    return self._send_json({"calendar": guide.calendar(chart, y, mo)})
+                if p == "/api/timeline":
+                    evs = []
+                    for e in (body.get("events") or [])[:30]:
+                        evs.append({"date": security.validate_date_str(e.get("date")),
+                                    "title": security.clean_text(e.get("title"), 80, "Event"),
+                                    "kind": security.clean_text(e.get("kind"), 10, "neutral")})
+                    return self._send_json({"timeline": guide.timeline(chart, evs)})
+                start = datetime.date.fromisoformat(security.validate_date_str(body.get("date") or datetime.date.today().isoformat()))
+                if p == "/api/bestday":
+                    return self._send_json({"bestday": guide.best_days(chart, security.clean_text(body.get("purpose"), 16, "business"), start, body.get("days") or 30)})
+                cat = security.clean_text(body.get("category"), 16, "overall")
+                return self._send_json({"plan": guide.plan(chart, start, body.get("days") or 14, cat)})
+
+            if p == "/api/group":
+                plist = body.get("profiles") or []
+                if not (2 <= len(plist) <= 6):
+                    raise security.ValidationError("Choose between 2 and 6 people.")
+                charts = [engine.compute_chart(security.validate_profile(x)) for x in plist]
+                rel = security.clean_text(body.get("relation"), 16, "friend")
+                return self._send_json({"group": guide.group_matrix(charts, rel)})
+
+            if p == "/api/match":
+                if not body.get("profile_a") or not body.get("profile_b"):
+                    raise security.ValidationError("Both people are required.")
+                pa = security.validate_profile(body["profile_a"])
+                pb = security.validate_profile(body["profile_b"])
+                rel = security.clean_text(body.get("relation"), 16, "romantic")
+                return self._send_json({"match": guide.compatibility(engine.compute_chart(pa), engine.compute_chart(pb), rel)})
 
             if p in ("/api/chat", "/api/chat-context"):
                 c_in = security.validate_chat_payload(body)
