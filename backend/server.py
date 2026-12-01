@@ -111,7 +111,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
         if not ok_glob:
             self._send_json({"error": "Rate limit exceeded. Slow down."}, 429, {"Retry-After": r_glob})
             return False
-        if path == "/api/chat":
+        if path in ("/api/chat", "/api/chat-context"):
             ok, ra = LIMITER.check(f"chat:{ip}", 20, 60)
             if not ok:
                 self._send_json({"error": "Chat rate limit exceeded (20/min)."}, 429, {"Retry-After": ra})
@@ -230,7 +230,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     "best_combo": engine.synthesize_best_combo(chart, dinfo),
                 })
 
-            if p == "/api/chat":
+            if p in ("/api/chat", "/api/chat-context"):
                 c_in = security.validate_chat_payload(body)
                 tok = self._bearer_token()
                 pid = security.clean_text(body.get("profile_id"), 64) or None
@@ -240,6 +240,9 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     if row:
                         prof = row_to_profile_dict(row)
                 chart = engine.compute_chart(prof) if prof else SAMPLE_CHART
+                ref_date = security.validate_date_str(body["date"]) if body.get("date") else None
+                if p == "/api/chat-context":
+                    return self._send_json(chatbot.build_chat_context(c_in["query"], chart, ref_date=ref_date))
                 res = chatbot.ask_chatbot(
                     query=c_in["query"],
                     chart=chart,
@@ -247,6 +250,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     backend=c_in["backend"],
                     model=c_in["model"],
                     api_key=c_in["api_key"],
+                    ref_date=ref_date,
                 )
                 if pid and tok and STORE.enabled:
                     STORE.add_message(tok, pid, "user", c_in["query"])

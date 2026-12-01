@@ -61,8 +61,11 @@ def test_horizons(chart):
 
 
 def test_security_unit():
-    # CSP allows Hugging Face Spaces alongside Supabase & Render
-    assert "https://*.hf.space" in security.SECURITY_HEADERS["Content-Security-Policy"]
+    # CSP allows WebLLM WASM/Hugging Face weights alongside Supabase & Render
+    csp = security.SECURITY_HEADERS["Content-Security-Policy"]
+    assert "https://*.hf.space" in csp
+    assert "'wasm-unsafe-eval'" in csp
+    assert "https://huggingface.co" in csp
 
     # Invalid calendar date -> ValidationError
     try:
@@ -230,6 +233,16 @@ def test_http_security_and_routes():
         ), timeout=5).read())
         assert chat_res["backend_used"] == "vidyut-core-engine"
         assert "Daily Horizon" in chat_res["reply"]
+
+        ctx_res = json.loads(urllib.request.urlopen(urllib.request.Request(
+            base + "/api/chat-context",
+            data=json.dumps({"query": "Summarize my 2027 forecast", "date": "2026-12-01"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        ), timeout=5).read())
+        assert "STRICT VIDYUT RULE" in ctx_res["system_prompt"]
+        assert "2027-06-15" in ctx_res["live_dates_computed"]
+        assert ctx_res["citations"] and len(ctx_res["fallback_reply"]) > 150
         print(f"PASS test_http_security_and_routes (port {port})")
     finally:
         srv.shutdown()

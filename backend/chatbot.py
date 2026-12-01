@@ -344,8 +344,7 @@ def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
     return "\n".join(blocks)
 
 
-def ask_chatbot(query, chart, history=None, backend="auto", model=None, api_key=None, ref_date=None):
-    history = history or []
+def build_chat_context(query, chart, ref_date=None):
     today_str = ref_date or datetime.date.today().isoformat()
     dates = extract_dates_from_query(query, today_str)
     date_analyses = [engine.analyze_date(chart, d) for d in dates]
@@ -355,8 +354,19 @@ def ask_chatbot(query, chart, history=None, backend="auto", model=None, api_key=
     chunks = chart_to_chunks(chart, today_info)
     retrieved = retrieve_top_chunks(query, chunks, k=6)
     sys_prompt = build_system_prompt(chart, date_analyses, hor_info, retrieved)
+    return {
+        "system_prompt": sys_prompt,
+        "live_dates_computed": dates,
+        "citations": list(dict.fromkeys(c["source"] for c in retrieved)),
+        "fallback_reply": offline_respond(query, chart, date_analyses, hor_info, retrieved),
+    }
 
-    msgs = [{"role": "system", "content": sys_prompt}]
+
+def ask_chatbot(query, chart, history=None, backend="auto", model=None, api_key=None, ref_date=None):
+    history = history or []
+    ctx = build_chat_context(query, chart, ref_date=ref_date)
+
+    msgs = [{"role": "system", "content": ctx["system_prompt"]}]
     for h in history[-8:]:
         if h.get("role") in ("user", "assistant") and h.get("content"):
             msgs.append({"role": h["role"], "content": h["content"]})
@@ -381,13 +391,13 @@ def ask_chatbot(query, chart, history=None, backend="auto", model=None, api_key=
             warning = "Vidyut LLM Space waking up or not configured; answered via Vidyut Core Engine."
 
     if reply is None:
-        reply = offline_respond(query, chart, date_analyses, hor_info, retrieved)
+        reply = ctx["fallback_reply"]
         used_backend = "vidyut-core-engine"
 
     return {
         "reply": reply,
         "backend_used": used_backend,
         "warning": warning,
-        "live_dates_computed": dates,
-        "citations": list(dict.fromkeys(c["source"] for c in retrieved)),
+        "live_dates_computed": ctx["live_dates_computed"],
+        "citations": ctx["citations"],
     }

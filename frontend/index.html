@@ -262,19 +262,25 @@
   <section id="view-chat" class="view">
     <div class="doodle-card chat-box">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px dashed var(--dot);">
-        <select id="ai-backend" style="width:auto; min-width:240px;">
-          <option value="auto">Auto (Vidyut LLM -&gt; Core Engine)</option>
-          <option value="vidyut-llm">Vidyut LLM (Hugging Face Space)</option>
-          <option value="vidyut-core">Vidyut Core Engine (Instant)</option>
+        <select id="ai-backend" style="width:auto; min-width:240px;" onchange="onAiBackendChange()">
+          <option value="webllm">Vidyut Browser LLM (WebGPU · Free Unlimited)</option>
+          <option value="vidyut-core">Vidyut Core Engine (Instant · No Download)</option>
+          <option value="vidyut-llm">Vidyut Server LLM (Optional HF Endpoint)</option>
         </select>
+        <select id="webllm-model" style="width:auto; min-width:225px;">
+          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B (~950 MB · Recommended)</option>
+          <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B (~380 MB · Fast/Light)</option>
+        </select>
+        <button id="webllm-load-btn" class="btn tiny green" type="button" onclick="preloadWebLLM()">Load Model</button>
+        <span id="webllm-status" class="pill">Ready on demand</span>
         <button class="btn tiny yellow" onclick="askPreset('Give me my Today, Weekly, and Monthly astrology highlights.')">Horizons Summary</button>
         <button class="btn tiny" onclick="askPreset('What does this year look like for career and focus?')">This Year</button>
         <button class="btn tiny" onclick="clearChat()" style="margin-left:auto;">Clear</button>
       </div>
       <div id="chat-feed" class="chat-feed">
         <div class="msg bot md">
-          <h3>Ask Vidyut LLM</h3>
-          <p>I am Vidyut's dedicated grounded astrologer reading your live Daily, Weekly, Monthly, and Yearly Swiss Ephemeris charts plus your Best-Combo Natal Blueprint. Try asking about <strong>today's timing</strong>, <strong>this week's best day</strong>, <strong>career</strong>, or any year like <code>2027</code> or <code>2030</code>.</p>
+          <h3>Ask Vidyut LLM (Unlimited In-Browser WebGPU)</h3>
+          <p>I run locally in your browser on WebGPU (or instantly via Vidyut Core Engine on devices without WebGPU) using your live Daily, Weekly, Monthly, and Yearly Swiss Ephemeris charts. First WebLLM query downloads &amp; caches model weights once. Try asking about <strong>today's timing</strong>, <strong>this week's best day</strong>, <strong>career</strong>, or <code>2027</code>.</p>
         </div>
       </div>
       <form class="chat-bar" onsubmit="sendChat(event)">
@@ -723,7 +729,64 @@ function updateAuthUi() {
   }
 }
 
-// ---------------- Chat ----------------
+// ---------------- In-Browser WebLLM + Chat ----------------
+let WEBLLM_ENGINE = null;
+let WEBLLM_MODEL_LOADED = null;
+let WEBLLM_LOAD_PROMISE = null;
+
+function onAiBackendChange() {
+  const isWeb = document.getElementById("ai-backend").value === "webllm";
+  document.getElementById("webllm-model").style.display = isWeb ? "inline-block" : "none";
+  document.getElementById("webllm-load-btn").style.display = isWeb ? "inline-block" : "none";
+}
+
+async function ensureWebLLM(statusCb) {
+  if (!navigator.gpu) throw new Error("WebGPU is unavailable in this browser.");
+  const modelId = document.getElementById("webllm-model").value;
+  if (WEBLLM_ENGINE && WEBLLM_MODEL_LOADED === modelId) return WEBLLM_ENGINE;
+  if (WEBLLM_LOAD_PROMISE) return WEBLLM_LOAD_PROMISE;
+
+  const badge = document.getElementById("webllm-status");
+  const loadBtn = document.getElementById("webllm-load-btn");
+  loadBtn.disabled = true;
+
+  WEBLLM_LOAD_PROMISE = (async () => {
+    badge.textContent = "Importing WebLLM...";
+    if (statusCb) statusCb("Importing WebLLM runtime...");
+    const webllm = await import("https://esm.run/@mlc-ai/web-llm");
+    const engine = await webllm.CreateMLCEngine(modelId, {
+      initProgressCallback: (p) => {
+        const pct = Math.round((p.progress || 0) * 100);
+        const msg = pct > 0 ? `Loading ${pct}%` : (p.text || "Initializing...");
+        badge.textContent = msg;
+        if (statusCb) statusCb(p.text || `Downloading / caching weights (${pct}%)...`);
+      }
+    });
+    WEBLLM_ENGINE = engine;
+    WEBLLM_MODEL_LOADED = modelId;
+    badge.textContent = "Ready (WebGPU)";
+    return engine;
+  })();
+
+  try {
+    return await WEBLLM_LOAD_PROMISE;
+  } catch (err) {
+    badge.textContent = "Fallback: Core Engine";
+    throw err;
+  } finally {
+    WEBLLM_LOAD_PROMISE = null;
+    loadBtn.disabled = false;
+  }
+}
+
+async function preloadWebLLM() {
+  try {
+    await ensureWebLLM();
+  } catch (err) {
+    alert(err.message || "Could not start WebGPU WebLLM; Vidyut Core Engine will handle your questions.");
+  }
+}
+
 function clearChat() { STATE.history = []; document.getElementById("chat-feed").innerHTML = ""; }
 function askPreset(txt) {
   switchTab("chat", document.querySelectorAll(".tab")[5]);
@@ -741,6 +804,60 @@ async function sendChat(ev) {
 
   const headers = { "Content-Type": "application/json" };
   if (STATE.session && STATE.session.access_token) headers.Authorization = "Bearer " + STATE.session.access_token;
+  const backendChoice = document.getElementById("ai-backend").value;
+
+  if (backendChoice === "webllm") {
+    const botBubble = document.createElement("div");
+    botBubble.className = "msg bot md";
+    botBubble.innerHTML = `<p class="sub">Computing Swiss Ephemeris context...</p>`;
+    feed.appendChild(botBubble);
+    feed.scrollTop = feed.scrollHeight;
+
+    const ctx = await fetch(apiUrl("/api/chat-context"), {
+      method: "POST", headers,
+      body: JSON.stringify({
+        query: q,
+        profile_id: (STATE.session && STATE.activeId !== "sample") ? STATE.activeId : null,
+        profile: STATE.activeProfileObj,
+        date: document.getElementById("ref-date").value || null
+      })
+    }).then(x => x.json());
+
+    if (ctx.error) { botBubble.innerHTML = esc(ctx.error); return; }
+    const datesHtml = (ctx.live_dates_computed || []).map(d => `<span class="pill">${esc(d)}</span>`).join("");
+
+    try {
+      const llm = await ensureWebLLM((statusText) => {
+        botBubble.innerHTML = `<p class="sub">${esc(statusText)}</p>`;
+      });
+      const modelId = document.getElementById("webllm-model").value;
+      const messages = [
+        { role: "system", content: ctx.system_prompt },
+        ...STATE.history.slice(-6),
+        { role: "user", content: q }
+      ];
+      let fullText = "";
+      const chunks = await llm.chat.completions.create({
+        messages, temperature: 0.15, max_tokens: 900, stream: true
+      });
+      for await (const ch of chunks) {
+        const delta = ch.choices?.[0]?.delta?.content || "";
+        if (delta) {
+          fullText += delta;
+          botBubble.innerHTML = mdToHtml(fullText);
+          feed.scrollTop = feed.scrollHeight;
+        }
+      }
+      fullText = fullText.trim() || ctx.fallback_reply;
+      STATE.history.push({ role: "user", content: q }, { role: "assistant", content: fullText });
+      botBubble.innerHTML = `${mdToHtml(fullText)}<div class="meta"><span class="pill">webllm (${esc(modelId)})</span>${datesHtml}</div>`;
+    } catch (err) {
+      STATE.history.push({ role: "user", content: q }, { role: "assistant", content: ctx.fallback_reply });
+      botBubble.innerHTML = `${mdToHtml(ctx.fallback_reply)}<div class="meta"><span class="pill">vidyut-core-engine (WebGPU fallback)</span>${datesHtml}</div>`;
+    }
+    feed.scrollTop = feed.scrollHeight;
+    return;
+  }
 
   const res = await fetch(apiUrl("/api/chat"), {
     method: "POST", headers,
@@ -749,7 +866,8 @@ async function sendChat(ev) {
       profile_id: (STATE.session && STATE.activeId !== "sample") ? STATE.activeId : null,
       profile: STATE.activeProfileObj,
       history: STATE.history,
-      backend: document.getElementById("ai-backend").value
+      backend: backendChoice,
+      date: document.getElementById("ref-date").value || null
     })
   }).then(x => x.json());
 
@@ -764,9 +882,15 @@ async function sendChat(ev) {
   document.getElementById("ref-date").value = new Date().toISOString().slice(0, 10);
   try { STATE.session = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch {}
   updateAuthUi();
+  if (!navigator.gpu) {
+    document.getElementById("ai-backend").value = "vidyut-core";
+    document.getElementById("webllm-status").textContent = "No WebGPU — Core Engine";
+  }
+  onAiBackendChange();
   try {
     const h = await fetch(apiUrl("/health")).then(x => x.json());
-    document.getElementById("health-pill").textContent = `Online · ${(h.ai_providers || []).join("/")}`;
+    const modes = navigator.gpu ? ["webllm", ...(h.ai_providers || [])] : (h.ai_providers || []);
+    document.getElementById("health-pill").textContent = `Online · ${modes.join("/")}`;
   } catch {
     document.getElementById("health-pill").textContent = "Waking server...";
   }

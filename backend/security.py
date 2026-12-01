@@ -16,10 +16,12 @@ SECURITY_HEADERS = {
     "Permissions-Policy": "geolocation=(), microphone=(), camera=()",
     "Content-Security-Policy": (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
+        "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://esm.run https://cdn.jsdelivr.net; "
+        "worker-src 'self' blob:; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
-        "connect-src 'self' https://*.supabase.co https://*.onrender.com https://*.hf.space; "
+        "connect-src 'self' https://*.supabase.co https://*.onrender.com https://*.hf.space "
+        "https://huggingface.co https://*.hf.co https://esm.run https://cdn.jsdelivr.net https://raw.githubusercontent.com; "
         "frame-ancestors 'none'; base-uri 'self'"
     ),
 }
