@@ -1,5 +1,5 @@
--- DoodleAstro / Best-Combo Astrology — Multi-Tenant Supabase Schema (Strict RLS)
--- Paste into Supabase Dashboard -> SQL Editor -> Run
+-- Vidyut — Multi-Tenant Supabase Schema (Strict RLS)
+-- Applied via Supabase MCP or SQL Editor
 
 create extension if not exists pgcrypto;
 
@@ -40,21 +40,32 @@ create table if not exists public.calibration_feedback (
 
 create index if not exists idx_profiles_user on public.profiles (user_id, created_at desc);
 create index if not exists idx_chat_messages_user_profile on public.chat_messages (user_id, profile_id, created_at);
+create index if not exists idx_chat_messages_profile_id on public.chat_messages (profile_id);
 create index if not exists idx_feedback_user on public.calibration_feedback (user_id, created_at desc);
+create index if not exists idx_feedback_profile_id on public.calibration_feedback (profile_id);
 
 alter table public.profiles enable row level security;
 alter table public.chat_messages enable row level security;
 alter table public.calibration_feedback enable row level security;
 
--- Drop & recreate strict per-user RLS policies so auth.uid() = user_id on every operation
+revoke all on public.profiles, public.chat_messages, public.calibration_feedback from anon;
+grant select, insert, update, delete on public.profiles, public.chat_messages, public.calibration_feedback to authenticated;
+
+-- Drop & recreate strict per-user RLS policies with initplan optimization
 drop policy if exists "profiles_own_all" on public.profiles;
 create policy "profiles_own_all" on public.profiles
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "messages_own_all" on public.chat_messages;
 create policy "messages_own_all" on public.chat_messages
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
 
 drop policy if exists "feedback_own_all" on public.calibration_feedback;
 create policy "feedback_own_all" on public.calibration_feedback
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);

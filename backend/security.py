@@ -19,7 +19,7 @@ SECURITY_HEADERS = {
         "script-src 'self' 'unsafe-inline'; "
         "style-src 'self' 'unsafe-inline'; "
         "img-src 'self' data:; "
-        "connect-src 'self' https://*.supabase.co https://*.onrender.com; "
+        "connect-src 'self' https://*.supabase.co https://*.onrender.com https://*.hf.space; "
         "frame-ancestors 'none'; base-uri 'self'"
     ),
 }
@@ -130,17 +130,18 @@ def validate_chat_payload(data):
             clean_hist.append({"role": role, "content": content})
 
     backend = str(data.get("backend", "auto")).lower().strip()
-    if backend not in ("auto", "offline", "groq", "gemini", "openrouter"):
+    if backend == "offline":
+        backend = "vidyut-core"
+    if backend not in ("auto", "vidyut-llm", "vidyut-core"):
         backend = "auto"
 
     model = clean_text(data.get("model"), 80) or None
-    api_key = clean_text(data.get("api_key"), 256) or None
     return {
         "query": query,
         "history": clean_hist,
         "backend": backend,
         "model": model,
-        "api_key": api_key,
+        "api_key": None,
     }
 
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Cloud-ready Grounded AI Chatbot (Groq / Gemini / OpenRouter / Offline Astro-RAG).
+"""Vidyut Grounded AI Guide (Dedicated Vidyut LLM on Hugging Face + Vidyut Core Engine).
 
 Injects live Daily, Weekly, Monthly, and Yearly horizons plus any specific dates
-mentioned in the query so answers are strictly grounded in Swiss Ephemeris facts.
+mentioned in the query so answers are strictly grounded in Swiss Ephemeris facts
+without external commercial horoscope models.
 """
 import os
 import re
@@ -277,48 +278,46 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
     if not matched and not date_analyses and not sections:
         today_info = engine.analyze_date(chart, datetime.date.today().isoformat())
         combo = engine.synthesize_best_combo(chart, today_info)
-        sections.append(f"### Best-Combo Overview for **{prof['name']}**\n" + "\n".join(f"- **{c['title']}:** {c['summary']}" for c in combo))
+        sections.append(f"### Vidyut Best-Combo Overview for **{prof['name']}**\n" + "\n".join(f"- **{c['title']}:** {c['summary']}" for c in combo))
 
     if retrieved_chunks:
         cites = ", ".join(dict.fromkeys(c["source"] for c in retrieved_chunks[:4]))
-        sections.append(f"*Grounded in `{cites}` (Offline Smart Astro-RAG — deterministic, zero cost).*")
+        sections.append(f"*Grounded in `{cites}` (Vidyut Core Engine — deterministic Swiss Ephemeris synthesis).*")
     return "\n\n".join(sections)
 
 
-def available_cloud_providers():
-    out = []
-    if os.environ.get("GROQ_API_KEY"):
-        out.append("groq")
-    if os.environ.get("GEMINI_API_KEY"):
-        out.append("gemini")
-    if os.environ.get("OPENROUTER_API_KEY"):
-        out.append("openrouter")
-    out.append("offline")
-    return out
+def llm_status():
+    return "vidyut-llm-hf" if os.environ.get("VIDYUT_LLM_URL", "").strip() else "vidyut-core-ready"
 
 
-def call_gemini(messages, system_prompt, api_key, model="gemini-2.5-flash"):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    contents = [{"role": ("model" if m["role"] == "assistant" else "user"), "parts": [{"text": m["content"]}]}
-                for m in messages if m["role"] != "system"]
+def available_providers():
+    return ["vidyut-llm", "vidyut-core"] if os.environ.get("VIDYUT_LLM_URL", "").strip() else ["vidyut-core"]
+
+
+# Backward-compatible alias for any external caller
+available_cloud_providers = available_providers
+
+
+def call_vidyut_llm(url, messages, model="vidyut-astro-1.5b", token=None):
+    endpoint = url.rstrip("/")
+    if not endpoint.endswith("/v1/chat/completions"):
+        endpoint = f"{endpoint}/v1/chat/completions"
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
     payload = {
-        "system_instruction": {"parts": [{"text": system_prompt}]},
-        "contents": contents,
-        "generationConfig": {"temperature": 0.4, "maxOutputTokens": 1400},
+        "model": model,
+        "messages": messages,
+        "temperature": 0.15,
+        "max_tokens": 1200,
     }
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json"}, method="POST")
-    with urllib.request.urlopen(req, timeout=45) as resp:
-        return json.loads(resp.read().decode("utf-8"))["candidates"][0]["content"]["parts"][0]["text"]
-
-
-def call_openai_compat(url, messages, api_key, model, extra_headers=None):
-    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
-    if extra_headers:
-        headers.update(extra_headers)
-    payload = {"model": model, "messages": messages, "temperature": 0.4, "max_tokens": 1400}
-    req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
-    with urllib.request.urlopen(req, timeout=45) as resp:
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=50) as resp:
         return json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
 
 
@@ -327,8 +326,8 @@ def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
     today_info = date_analyses[0] if date_analyses else engine.analyze_date(chart, datetime.date.today().isoformat())
     combo = engine.synthesize_best_combo(chart, today_info)
     blocks = [
-        f"You are DoodleAstro AI, a grounded astrological analyst helping {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
-        "RULES: Rely ONLY on the computed astronomical/astrological facts below. Never invent planet degrees, dates, or scores. Cite systems and exact dates clearly.",
+        f"You are Vidyut LLM, the dedicated astrological model of Vidyut, helping {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
+        "STRICT VIDYUT RULE: Never use generic horoscope stereotypes or outside assumptions. Reason EXCLUSIVELY from the computed Swiss Ephemeris & Best-Combo facts below. Never invent planet degrees, dashas, pillars, gates, or dates. Cite exact systems and computed numbers.",
         "",
         "=== BEST-COMBO DOMAIN SUMMARY ===",
         "\n".join(f"- {c['title']} [{c['combo']}]: {c['summary']}" for c in combo),
@@ -363,51 +362,27 @@ def ask_chatbot(query, chart, history=None, backend="auto", model=None, api_key=
             msgs.append({"role": h["role"], "content": h["content"]})
     msgs.append({"role": "user", "content": query})
 
-    used_backend = backend
+    norm_backend = "vidyut-core" if backend == "offline" else (backend or "auto")
+    used_backend = norm_backend
     warning = None
     reply = None
 
-    def try_provider(prov, key_override=None):
-        if prov == "groq":
-            k = key_override or os.environ.get("GROQ_API_KEY")
-            if not k:
-                return None, None
-            m = model or "llama-3.3-70b-versatile"
-            return call_openai_compat("https://api.groq.com/openai/v1/chat/completions", msgs, k, m), f"groq ({m})"
-        if prov == "gemini":
-            k = key_override or os.environ.get("GEMINI_API_KEY")
-            if not k:
-                return None, None
-            m = model or "gemini-2.5-flash"
-            return call_gemini(msgs, sys_prompt, k, m), f"gemini ({m})"
-        if prov == "openrouter":
-            k = key_override or os.environ.get("OPENROUTER_API_KEY")
-            if not k:
-                return None, None
-            m = model or "meta-llama/llama-3.3-70b-instruct:free"
-            return call_openai_compat("https://openrouter.ai/api/v1/chat/completions", msgs, k, m,
-                                      {"HTTP-Referer": "https://vercel.app", "X-Title": "DoodleAstro AI"}), f"openrouter ({m})"
-        return None, None
-
-    if backend == "auto":
-        for prov in ("groq", "gemini", "openrouter"):
+    if norm_backend in ("auto", "vidyut-llm"):
+        llm_url = os.environ.get("VIDYUT_LLM_URL", "").strip()
+        if llm_url:
+            m = model or os.environ.get("VIDYUT_LLM_MODEL", "vidyut-astro-1.5b")
+            tok = os.environ.get("VIDYUT_LLM_TOKEN", "").strip() or None
             try:
-                reply, used_backend = try_provider(prov)
-                if reply:
-                    break
-            except Exception as e:
-                warning = f"{prov} unavailable; fell back."
-    elif backend in ("groq", "gemini", "openrouter"):
-        try:
-            reply, used_backend = try_provider(backend, api_key)
-            if not reply:
-                warning = f"No {backend} API key configured; used Offline Astro-RAG."
-        except Exception:
-            warning = f"{backend} request failed; used Offline Astro-RAG."
+                reply = call_vidyut_llm(llm_url, msgs, model=m, token=tok)
+                used_backend = f"vidyut-llm ({m})"
+            except Exception:
+                warning = "Vidyut LLM Space waking up or not configured; answered via Vidyut Core Engine."
+        elif norm_backend == "vidyut-llm":
+            warning = "Vidyut LLM Space waking up or not configured; answered via Vidyut Core Engine."
 
     if reply is None:
         reply = offline_respond(query, chart, date_analyses, hor_info, retrieved)
-        used_backend = "offline-astro-rag"
+        used_backend = "vidyut-core-engine"
 
     return {
         "reply": reply,

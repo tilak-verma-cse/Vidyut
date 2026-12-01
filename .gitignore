@@ -12,3 +12,5 @@ __pycache__/
 *.pyo
 .DS_Store
 .vercel/
+llm_training/*.jsonl
+llm_training/outputs/

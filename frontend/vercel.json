@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/health",
-      "destination": "https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/health"
+      "destination": "https://vidyut-api.onrender.com/health"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://REPLACE-WITH-YOUR-RENDER-URL.onrender.com/api/:path*"
+      "destination": "https://vidyut-api.onrender.com/api/:path*"
     }
   ]
 }

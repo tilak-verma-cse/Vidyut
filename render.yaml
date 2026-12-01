@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: doodleastro-api
+    name: vidyut-api
     runtime: docker
     rootDir: backend
     plan: free
@@ -14,9 +14,9 @@ services:
         sync: false
       - key: SUPABASE_ANON_KEY
         sync: false
-      - key: GROQ_API_KEY
+      - key: VIDYUT_LLM_URL
         sync: false
-      - key: GEMINI_API_KEY
-        sync: false
-      - key: OPENROUTER_API_KEY
+      - key: VIDYUT_LLM_MODEL
+        value: vidyut-astro-1.5b
+      - key: VIDYUT_LLM_TOKEN
         sync: false

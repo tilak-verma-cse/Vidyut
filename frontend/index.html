@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>DoodleAstro — Multi-Horizon Astrology &amp; AI Guide</title>
+<title>Vidyut — Multi-Horizon Astrology &amp; Dedicated AI Guide</title>
 <script src="/config.js"></script>
 <style>
   :root {
@@ -194,8 +194,8 @@
         <path d="M127 11 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5-3.5 -3.5-1.5 3.5-1.5 z" fill="#FBBC04" stroke="#202124" stroke-width="1.2"/>
       </svg>
       <div>
-        <div class="logo-title"><span>D</span><span>o</span><span>o</span><span>d</span><span>l</span><span>e</span>Astro</div>
-        <div class="sub">Daily &middot; Weekly &middot; Monthly &middot; Yearly Multi-System Astrology + Grounded AI</div>
+        <div class="logo-title"><span>V</span><span>i</span><span>d</span><span>y</span><span>u</span><span>t</span></div>
+        <div class="sub">Daily &middot; Weekly &middot; Monthly &middot; Yearly Multi-System Astrology + Dedicated Vidyut LLM</div>
       </div>
     </div>
     <div class="toolbar">
@@ -240,7 +240,7 @@
     <button class="tab" onclick="switchTab('monthly', this)">Monthly</button>
     <button class="tab" onclick="switchTab('yearly', this)">Yearly</button>
     <button class="tab" onclick="switchTab('natal', this)">Natal Blueprint</button>
-    <button class="tab" onclick="switchTab('chat', this)">AI Astro Guide</button>
+    <button class="tab" onclick="switchTab('chat', this)">Vidyut AI Guide</button>
   </nav>
 
   <!-- TAB 1: TODAY -->
@@ -262,22 +262,19 @@
   <section id="view-chat" class="view">
     <div class="doodle-card chat-box">
       <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px dashed var(--dot);">
-        <select id="ai-backend" style="width:auto; min-width:210px;" onchange="onBackendChange()">
-          <option value="auto">Auto (Server AI -> Offline RAG)</option>
-          <option value="offline">Offline Smart Astro-RAG (Free)</option>
-          <option value="groq">Groq Free Llama</option>
-          <option value="gemini">Google Gemini Free</option>
-          <option value="openrouter">OpenRouter :free</option>
+        <select id="ai-backend" style="width:auto; min-width:240px;">
+          <option value="auto">Auto (Vidyut LLM -&gt; Core Engine)</option>
+          <option value="vidyut-llm">Vidyut LLM (Hugging Face Space)</option>
+          <option value="vidyut-core">Vidyut Core Engine (Instant)</option>
         </select>
-        <input id="ai-key" type="password" placeholder="Optional API key (RAM only)" style="width:210px; display:none;">
         <button class="btn tiny yellow" onclick="askPreset('Give me my Today, Weekly, and Monthly astrology highlights.')">Horizons Summary</button>
         <button class="btn tiny" onclick="askPreset('What does this year look like for career and focus?')">This Year</button>
         <button class="btn tiny" onclick="clearChat()" style="margin-left:auto;">Clear</button>
       </div>
       <div id="chat-feed" class="chat-feed">
         <div class="msg bot md">
-          <h3>Ask Your DoodleAstro AI Guide</h3>
-          <p>I read your live Daily, Weekly, Monthly, and Yearly charts plus your Best-Combo Natal Blueprint. Try asking about <strong>today's timing</strong>, <strong>this week's best day</strong>, <strong>career</strong>, or any year like <code>2027</code> or <code>2030</code>.</p>
+          <h3>Ask Vidyut LLM</h3>
+          <p>I am Vidyut's dedicated grounded astrologer reading your live Daily, Weekly, Monthly, and Yearly Swiss Ephemeris charts plus your Best-Combo Natal Blueprint. Try asking about <strong>today's timing</strong>, <strong>this week's best day</strong>, <strong>career</strong>, or any year like <code>2027</code> or <code>2030</code>.</p>
         </div>
       </div>
       <form class="chat-bar" onsubmit="sendChat(event)">
@@ -338,13 +335,13 @@
 </div>
 
 <script>
-const CFG = window.ASTRO_CONFIG || {};
+const CFG = window.VIDYUT_CONFIG || window.ASTRO_CONFIG || {};
 const API_BASE = (CFG.API_BASE || "").replace(/\/$/, "");
 const apiUrl = (p) => API_BASE + p;
 
-const GUEST_KEY = "doodleastro_guest_profiles_v1";
-const GUEST_CHAT_KEY = "doodleastro_guest_chats_v1";
-const AUTH_KEY = "doodleastro_supa_session_v1";
+const GUEST_KEY = "vidyut_guest_profiles_v1";
+const GUEST_CHAT_KEY = "vidyut_guest_chats_v1";
+const AUTH_KEY = "vidyut_supa_session_v1";
 
 let STATE = {
   chart: null, horizons: null, best_combo: null,
@@ -374,21 +371,16 @@ function mdToHtml(md) {
 function toggleNight() {
   document.body.classList.toggle("night");
   const isN = document.body.classList.contains("night");
-  localStorage.setItem("doodleastro_night", isN ? "1" : "0");
+  localStorage.setItem("vidyut_night", isN ? "1" : "0");
   document.getElementById("theme-btn").textContent = isN ? "Paper Sketch" : "Night Sketch";
 }
-if (localStorage.getItem("doodleastro_night") === "1") toggleNight();
+if (localStorage.getItem("vidyut_night") === "1") toggleNight();
 
 function switchTab(id, btn) {
   document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
   document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
   document.getElementById("view-" + id).classList.add("active");
   btn.classList.add("active");
-}
-
-function onBackendChange() {
-  const b = document.getElementById("ai-backend").value;
-  document.getElementById("ai-key").style.display = (b === "groq" || b === "gemini" || b === "openrouter") ? "inline-block" : "none";
 }
 
 function vibeClass(score) {
@@ -757,8 +749,7 @@ async function sendChat(ev) {
       profile_id: (STATE.session && STATE.activeId !== "sample") ? STATE.activeId : null,
       profile: STATE.activeProfileObj,
       history: STATE.history,
-      backend: document.getElementById("ai-backend").value,
-      api_key: document.getElementById("ai-key").value.trim() || null
+      backend: document.getElementById("ai-backend").value
     })
   }).then(x => x.json());
 

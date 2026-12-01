@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardened Render-Ready HTTP Server for DoodleAstro (Multi-Horizon + RLS + AI)."""
+"""Hardened Render-Ready HTTP Server for Vidyut (Multi-Horizon + RLS + Dedicated Vidyut LLM)."""
 import os
 import sys
 import json
@@ -40,7 +40,7 @@ def row_to_profile_dict(row):
     }
 
 
-class CloudAstroHandler(BaseHTTPRequestHandler):
+class VidyutHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         pass
 
@@ -135,9 +135,11 @@ class CloudAstroHandler(BaseHTTPRequestHandler):
         try:
             if p == "/health":
                 return self._send_json({
+                    "app": "Vidyut",
                     "status": "ok",
                     "storage": STORE.status(),
-                    "ai_providers": chatbot.available_cloud_providers(),
+                    "llm": chatbot.llm_status(),
+                    "ai_providers": chatbot.available_providers(),
                     "ephe_ready": os.path.isfile(os.path.join(engine.EPHE_DIR, "sepl_18.se1")),
                 })
             if p in ("/", "/index.html"):
@@ -290,10 +292,13 @@ class CloudAstroHandler(BaseHTTPRequestHandler):
             return self._send_json({"error": "Internal calculation error"}, 500)
 
 
+CloudAstroHandler = VidyutHandler
+
+
 def run_server(host="0.0.0.0", port=None):
     port = port or int(os.environ.get("PORT", "8765"))
-    srv = ThreadingHTTPServer((host, port), CloudAstroHandler)
-    print(f"DoodleAstro API running on http://{host}:{port} | storage={STORE.status()}")
+    srv = ThreadingHTTPServer((host, port), VidyutHandler)
+    print(f"Vidyut API running on http://{host}:{port} | storage={STORE.status()} | llm={chatbot.llm_status()}")
     srv.serve_forever()
 
 

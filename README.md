@@ -1,6 +1,6 @@
-# DoodleAstro — Multi-Horizon Astrology Product & Grounded AI Guide
+# Vidyut — Multi-Horizon Astrology Product & Dedicated Vidyut LLM
 
-A 100% free, privacy-hardened astrology web app combining **Vedic Parashari**, **Bhrigu Nandi Nadi**, **Chinese BaZi**, **Hellenistic Profections & Zodiacal Releasing**, **Human Design**, **KP 249-Sub**, and **Lal Kitab** into **Daily, Weekly, Monthly, and Yearly** forecasts plus a grounded **AI Astro Guide**—styled in a playful **Google Doodle Sketchbook** UI (with Cozy Night Sketch toggle).
+A 100% free, privacy-hardened astrology web app combining **Vedic Parashari**, **Bhrigu Nandi Nadi**, **Chinese BaZi**, **Hellenistic Profections & Zodiacal Releasing**, **Human Design**, **KP 249-Sub**, and **Lal Kitab** into **Daily, Weekly, Monthly, and Yearly** forecasts plus a dedicated **Vidyut LLM**—styled in a playful **Google Doodle Sketchbook** UI (with Cozy Night Sketch toggle).
 
 ---
 
@@ -10,31 +10,21 @@ A 100% free, privacy-hardened astrology web app combining **Vedic Parashari**, *
 - **Weekly (`7d`):** 7-day forecast grid picking your **Best Day** and **Rest Day** using Lunar Nakshatras, BaZi clashes/harmonies, and tight inner-planet transits.
 - **Monthly:** Exact New/Full Moons (plus Eclipse alerts), Vimshottari MD–AD–PD transitions, BaZi Solar Month + *Jie* boundary, and planetary sign ingresses.
 - **Yearly:** Exact Sidereal Solar Return (*Varshapravesh*), Varsha Lagna & Muntha, Hellenistic Annual Profection, BaZi Annual Pillar + *Da Yun*, Saturn/Jupiter slow transits, and an SVG **12-Month Energy Wave**.
-- **AI Astro Guide:** Answers questions grounded strictly in your live computed chart & horizons (`Groq`, `Gemini`, `OpenRouter :free`, or built-in **100% Free Offline Smart Astro-RAG**).
+- **Dedicated Vidyut AI Guide:** Reasons strictly from your live Swiss Ephemeris charts via your own self-hosted **Vidyut LLM** (`huggingface_space/` on Hugging Face Spaces), with instant deterministic fallback to **Vidyut Core Engine**—zero external commercial horoscope AIs.
+- **Self-Trainable LLM Pipeline (`llm_training/`):** Generate privacy-clean Swiss-Ephemeris ChatML SFT data (`generate_dataset.py`) and fine-tune a custom `Qwen2.5-1.5B-Instruct` QLoRA GGUF (`train_vidyut_qlora.py`) for `$0` on Google Colab T4.
 - **Security & Privacy:**
   - Instant **Guest Mode** stores profiles strictly in your browser's `localStorage`.
-  - Optional **Supabase Auth + Row-Level Security (`auth.uid() = user_id`)** ensures every user sees only their own saved charts & chats.
+  - Optional **Supabase Auth + Row-Level Security (`(select auth.uid()) = user_id`)** ensures every user sees only their own saved charts & chats.
   - Hardened backend (`security.py`): `64 KB` payload cap (`413`), strict date/coordinate validation (`400`), sliding-window rate limiting (`429`), `system`-role injection stripping, CSP + `X-Frame-Options: DENY`, and multi-stage non-root Docker build.
 
 ---
 
-## Free Cloud Deployment (Supabase + Render + Vercel)
+## Free Cloud Architecture (Supabase + Render + Hugging Face + Vercel)
 
-### 1. Supabase (Free Database & Auth)
-1. Create a free project at [supabase.com](https://supabase.com) → **SQL Editor** → paste & run [`supabase/schema.sql`](supabase/schema.sql).
-2. In **Project Settings → API**, copy `Project URL` (`SUPABASE_URL`) and `anon public` key (`SUPABASE_ANON_KEY`).
-
-### 2. Render (Free Docker Backend)
-1. Push this repo to GitHub.
-2. On [render.com](https://render.com) → **New + → Blueprint** (uses [`render.yaml`](render.yaml), `rootDir: backend`, `plan: free`).
-3. Set environment variables on Render:
-   - `ALLOWED_ORIGINS` = `https://<your-app>.vercel.app` (or `*` initially)
-   - `SUPABASE_URL` & `SUPABASE_ANON_KEY` (optional, for Cloud Sync)
-   - `GROQ_API_KEY` and/or `GEMINI_API_KEY` (optional free AI keys; falls back to Offline Astro-RAG automatically)
-
-### 3. Vercel (Free Frontend)
-1. Replace `REPLACE-WITH-YOUR-RENDER-URL.onrender.com` in [`frontend/vercel.json`](frontend/vercel.json) with your live Render domain (and optionally add `SUPABASE_URL` + `SUPABASE_ANON_KEY` to [`frontend/config.js`](frontend/config.js)).
-2. Import your GitHub repo on [vercel.com](https://vercel.com) with **Root Directory = `frontend`** and **Framework Preset = `Other`**.
+1. **Supabase (`supabase/schema.sql`):** Postgres Auth + multi-tenant RLS (`profiles`, `chat_messages`, `calibration_feedback`).
+2. **Hugging Face Space (`huggingface_space/`):** Unlimited free CPU Docker Space serving `Vidyut LLM` (`/v1/chat/completions`, port `7860`).
+3. **Render (`render.yaml`):** Free Docker backend (`vidyut-api`) exposing Swiss Ephemeris + Multi-Horizon endpoints. Set `VIDYUT_LLM_URL` to your HF Space URL, plus `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+4. **Vercel (`frontend/`):** Fast static frontend connected to `vidyut-api` via [`frontend/vercel.json`](frontend/vercel.json).
 
 ---
 
