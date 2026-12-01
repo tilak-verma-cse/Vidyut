@@ -20,7 +20,7 @@ Train your own dedicated **Vidyut Astrologer LLM** (`Qwen2.5-1.5B-Instruct` QLoR
    ```
 
 3. **Host Unlimited Free Inference on Hugging Face Spaces**
-   - Create a **Docker Space** (Free CPU `2 vCPU / 16 GB RAM`) on huggingface.co/spaces and push the `huggingface_space/` directory (`Dockerfile`, `start.py`, `README.md`).
+   - Create a **Gradio (Blank)** Space (Free **CPU Basic**) on huggingface.co/new-space and upload the `huggingface_space/` directory (`app.py`, `requirements.txt`, `README.md`).
    - Set Space variables `MODEL_REPO=<your-hf-user>/vidyut-astro-1.5b-gguf` and `MODEL_FILE=qwen2.5-1.5b-instruct.Q4_K_M.gguf` (or leave defaults to boot immediately with `Qwen/Qwen2.5-1.5B-Instruct-GGUF`).
 
 4. **Connect to Vidyut Backend on Render**

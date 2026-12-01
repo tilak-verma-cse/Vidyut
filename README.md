@@ -22,7 +22,7 @@ A 100% free, privacy-hardened astrology web app combining **Vedic Parashari**, *
 ## Free Cloud Architecture (Supabase + Render + Hugging Face + Vercel)
 
 1. **Supabase (`supabase/schema.sql`):** Postgres Auth + multi-tenant RLS (`profiles`, `chat_messages`, `calibration_feedback`).
-2. **Hugging Face Space (`huggingface_space/`):** Unlimited free CPU Docker Space serving `Vidyut LLM` (`/v1/chat/completions`, port `7860`).
+2. **Hugging Face Space (`huggingface_space/`):** Unlimited free **Gradio (Blank)** CPU Space serving `Vidyut LLM` (`/v1/chat/completions`, port `7860`).
 3. **Render (`render.yaml`):** Free Docker backend (`vidyut-api`) exposing Swiss Ephemeris + Multi-Horizon endpoints. Set `VIDYUT_LLM_URL` to your HF Space URL, plus `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 4. **Vercel (`frontend/`):** Fast static frontend connected to `vidyut-api` via [`frontend/vercel.json`](frontend/vercel.json).
 
