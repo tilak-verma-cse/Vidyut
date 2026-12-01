@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Hardened Render-Ready HTTP Server for DoodleAstro (Multi-Horizon + RLS + AI)."""
+import os
+import sys
+import json
+import datetime
+import urllib.parse
+from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
+
+THIS_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.join(os.path.dirname(THIS_DIR), "frontend")
+sys.path.insert(0, THIS_DIR)
+
+import engine
+import horizons
+import chatbot
+import security
+from supabase_store import SupabaseClient, AuthError
+
+STORE = SupabaseClient()
+LIMITER = security.RateLimiter()
+SAMPLE_CHART = engine.compute_chart(engine.SAMPLE_PROFILE)
+
+
+def row_to_profile_dict(row):
+    y, m, d = [int(x) for x in str(row["dob"]).split("-")]
+    tparts = [int(x) for x in str(row["birth_time"]).split(":")]
+    hh, mm = tparts[0], tparts[1]
+    ss = tparts[2] if len(tparts) > 2 else 0
+    return {
+        "id": row["id"],
+        "name": row["name"],
+        "year": y, "month": m, "day": d,
+        "hour": hh, "minute": mm, "second": ss,
+        "tz": float(row["tz"]),
+        "lat": float(row["lat"]),
+        "lon": float(row["lon"]),
+        "gender": row.get("gender", "male"),
+        "place": row.get("place", ""),
+    }
+
+
+class CloudAstroHandler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        pass
+
+    def _client_ip(self):
+        fwd = self.headers.get("X-Forwarded-For", "")
+        if fwd:
+            return fwd.split(",")[0].strip()
+        return self.client_address[0] if self.client_address else "unknown"
+
+    def _bearer_token(self):
+        auth = self.headers.get("Authorization", "")
+        if auth.lower().startswith("bearer "):
+            return auth[7:].strip()
+        return None
+
+    def _common_headers(self):
+        cors_origin = security.resolve_cors_origin(self.headers.get("Origin", ""))
+        self.send_header("Access-Control-Allow-Origin", cors_origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
+        self.send_header("Vary", "Origin")
+        for k, v in security.SECURITY_HEADERS.items():
+            self.send_header(k, v)
+
+    def _send_json(self, obj, code=200, extra_headers=None):
+        raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self._common_headers()
+        if extra_headers:
+            for k, v in extra_headers.items():
+                self.send_header(k, str(v))
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _send_file(self, path, ctype):
+        if not os.path.isfile(path):
+            return self._send_json({"error": "Not found"}, 404)
+        raw = open(path, "rb").read()
+        self.send_response(200)
+        self._common_headers()
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _read_json(self):
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise security.ValidationError("Invalid Content-Length header.")
+        if n < 0:
+            raise security.ValidationError("Negative Content-Length.")
+        if n > security.MAX_BODY_BYTES:
+            raise security.PayloadTooLargeError("Payload exceeds 64 KB limit.")
+        if n == 0:
+            return {}
+        raw = self.rfile.read(n)
+        try:
+            return json.loads(raw.decode("utf-8"))
+        except Exception:
+            raise security.ValidationError("Malformed JSON body.")
+
+    def _enforce_rate_limit(self, path):
+        ip = self._client_ip()
+        ok_glob, r_glob = LIMITER.check(f"global:{ip}", 90, 60)
+        if not ok_glob:
+            self._send_json({"error": "Rate limit exceeded. Slow down."}, 429, {"Retry-After": r_glob})
+            return False
+        if path == "/api/chat":
+            ok, ra = LIMITER.check(f"chat:{ip}", 20, 60)
+            if not ok:
+                self._send_json({"error": "Chat rate limit exceeded (20/min)."}, 429, {"Retry-After": ra})
+                return False
+        elif path in ("/api/chart", "/api/horizons", "/api/date"):
+            ok, ra = LIMITER.check(f"calc:{ip}", 30, 60)
+            if not ok:
+                self._send_json({"error": "Calculation rate limit exceeded (30/min)."}, 429, {"Retry-After": ra})
+                return False
+        return True
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self._common_headers()
+        self.end_headers()
+
+    def do_GET(self):
+        p = urllib.parse.urlparse(self.path).path
+        if not self._enforce_rate_limit(p):
+            return
+        try:
+            if p == "/health":
+                return self._send_json({
+                    "status": "ok",
+                    "storage": STORE.status(),
+                    "ai_providers": chatbot.available_cloud_providers(),
+                    "ephe_ready": os.path.isfile(os.path.join(engine.EPHE_DIR, "sepl_18.se1")),
+                })
+            if p in ("/", "/index.html"):
+                return self._send_file(os.path.join(FRONTEND_DIR, "index.html"), "text/html; charset=utf-8")
+            if p == "/config.js":
+                return self._send_file(os.path.join(FRONTEND_DIR, "config.js"), "application/javascript; charset=utf-8")
+            if p == "/api/sample-chart":
+                today = datetime.date.today().isoformat()
+                dinfo = engine.analyze_date(SAMPLE_CHART, today)
+                hor = horizons.compute_horizons(SAMPLE_CHART, today)
+                return self._send_json({
+                    "chart": SAMPLE_CHART,
+                    "today": dinfo,
+                    "horizons": hor,
+                    "best_combo": engine.synthesize_best_combo(SAMPLE_CHART, dinfo),
+                })
+
+            # Authenticated multi-tenant endpoints (strict JWT + Supabase RLS)
+            if p == "/api/me/profiles":
+                tok = self._bearer_token()
+                return self._send_json({"profiles": STORE.list_profiles(tok)})
+            if p.startswith("/api/me/profiles/") and p.endswith("/messages"):
+                tok = self._bearer_token()
+                pid = p.split("/")[4]
+                return self._send_json({"messages": STORE.list_messages(tok, pid)})
+            if p == "/api/me/feedback":
+                tok = self._bearer_token()
+                return self._send_json({"feedback": STORE.list_feedback(tok)})
+            return self._send_json({"error": "Not found"}, 404)
+        except AuthError as e:
+            return self._send_json({"error": str(e)}, 401)
+        except Exception:
+            return self._send_json({"error": "Internal calculation error"}, 500)
+
+    def do_DELETE(self):
+        p = urllib.parse.urlparse(self.path).path
+        if not self._enforce_rate_limit(p):
+            return
+        try:
+            if p.startswith("/api/me/profiles/"):
+                tok = self._bearer_token()
+                pid = p[len("/api/me/profiles/"):]
+                STORE.delete_profile(tok, pid)
+                return self._send_json({"deleted": pid})
+            return self._send_json({"error": "Not found"}, 404)
+        except AuthError as e:
+            return self._send_json({"error": str(e)}, 401)
+        except Exception:
+            return self._send_json({"error": "Internal server error"}, 500)
+
+    def do_POST(self):
+        p = urllib.parse.urlparse(self.path).path
+        if not self._enforce_rate_limit(p):
+            return
+        try:
+            body = self._read_json()
+
+            if p == "/api/chart":
+                prof = security.validate_profile(body) if body else engine.SAMPLE_PROFILE
+                chart = engine.compute_chart(prof)
+                today = datetime.date.today().isoformat()
+                dinfo = engine.analyze_date(chart, today)
+                hor = horizons.compute_horizons(chart, today)
+                return self._send_json({
+                    "chart": chart,
+                    "today": dinfo,
+                    "horizons": hor,
+                    "best_combo": engine.synthesize_best_combo(chart, dinfo),
+                })
+
+            if p == "/api/horizons":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                ref_date = security.validate_date_str(body.get("date") or datetime.date.today().isoformat())
+                yr_override = int(body["year"]) if body.get("year") else None
+                if yr_override is not None and not (1800 <= yr_override <= 2200):
+                    raise security.ValidationError("Year must be between 1800 and 2200.")
+                chart = engine.compute_chart(prof)
+                hor = horizons.compute_horizons(chart, ref_date, yr_override)
+                return self._send_json({"horizons": hor})
+
+            if p == "/api/date":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                dt = security.validate_date_str(body.get("date") or datetime.date.today().isoformat())
+                chart = engine.compute_chart(prof)
+                dinfo = engine.analyze_date(chart, dt)
+                return self._send_json({
+                    "date_analysis": dinfo,
+                    "best_combo": engine.synthesize_best_combo(chart, dinfo),
+                })
+
+            if p == "/api/chat":
+                c_in = security.validate_chat_payload(body)
+                tok = self._bearer_token()
+                pid = security.clean_text(body.get("profile_id"), 64) or None
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else None
+                if not prof and pid and tok and STORE.enabled:
+                    row = STORE.get_profile(tok, pid)
+                    if row:
+                        prof = row_to_profile_dict(row)
+                chart = engine.compute_chart(prof) if prof else SAMPLE_CHART
+                res = chatbot.ask_chatbot(
+                    query=c_in["query"],
+                    chart=chart,
+                    history=c_in["history"],
+                    backend=c_in["backend"],
+                    model=c_in["model"],
+                    api_key=c_in["api_key"],
+                )
+                if pid and tok and STORE.enabled:
+                    STORE.add_message(tok, pid, "user", c_in["query"])
+                    STORE.add_message(tok, pid, "assistant", res["reply"], res["backend_used"], res["live_dates_computed"])
+                return self._send_json(res)
+
+            # Authenticated Supabase RLS persistence routes
+            if p == "/api/me/profiles":
+                tok = self._bearer_token()
+                prof = security.validate_profile(body)
+                saved = STORE.create_profile(tok, prof)
+                chart = engine.compute_chart(prof)
+                today = datetime.date.today().isoformat()
+                dinfo = engine.analyze_date(chart, today)
+                hor = horizons.compute_horizons(chart, today)
+                return self._send_json({
+                    "profile": saved,
+                    "chart": chart,
+                    "today": dinfo,
+                    "horizons": hor,
+                    "best_combo": engine.synthesize_best_combo(chart, dinfo),
+                }, 201)
+
+            if p == "/api/me/feedback":
+                tok = self._bearer_token()
+                fb = STORE.add_feedback(
+                    jwt_token=tok,
+                    profile_id=security.clean_text(body.get("profile_id"), 64) or None,
+                    topic=security.clean_text(body.get("topic"), 200, "general"),
+                    rating=security.clean_text(body.get("rating"), 16, "hit"),
+                    note=security.clean_text(body.get("note"), 500, ""),
+                )
+                return self._send_json({"saved": fb}, 201)
+
+            return self._send_json({"error": "Unknown endpoint"}, 404)
+        except security.PayloadTooLargeError as e:
+            return self._send_json({"error": str(e)}, 413)
+        except security.ValidationError as e:
+            return self._send_json({"error": str(e)}, 400)
+        except AuthError as e:
+            return self._send_json({"error": str(e)}, 401)
+        except Exception:
+            return self._send_json({"error": "Internal calculation error"}, 500)
+
+
+def run_server(host="0.0.0.0", port=None):
+    port = port or int(os.environ.get("PORT", "8765"))
+    srv = ThreadingHTTPServer((host, port), CloudAstroHandler)
+    print(f"DoodleAstro API running on http://{host}:{port} | storage={STORE.status()}")
+    srv.serve_forever()
+
+
+if __name__ == "__main__":
+    run_server()

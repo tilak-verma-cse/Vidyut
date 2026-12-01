@@ -1,0 +1,14 @@
+# Personal archive & local environment (NEVER push)
+_personal_archive/
+.venv/
+.ephe/
+.env
+.env.*
+!.env.example
+
+# Python / OS / Vercel build artifacts
+__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+.vercel/

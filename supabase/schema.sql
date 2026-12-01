@@ -1,0 +1,60 @@
+-- DoodleAstro / Best-Combo Astrology — Multi-Tenant Supabase Schema (Strict RLS)
+-- Paste into Supabase Dashboard -> SQL Editor -> Run
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  name text not null,
+  dob date not null,
+  birth_time text not null default '12:00:00',
+  tz double precision not null default 5.5,
+  lat double precision not null,
+  lon double precision not null,
+  gender text not null default 'male',
+  place text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  role text not null check (role in ('user', 'assistant')),
+  content text not null,
+  backend_used text not null default '',
+  live_dates jsonb not null default '[]'::jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.calibration_feedback (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  profile_id uuid references public.profiles(id) on delete set null,
+  topic text not null,
+  rating text not null check (rating in ('hit', 'partial', 'miss')),
+  note text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_profiles_user on public.profiles (user_id, created_at desc);
+create index if not exists idx_chat_messages_user_profile on public.chat_messages (user_id, profile_id, created_at);
+create index if not exists idx_feedback_user on public.calibration_feedback (user_id, created_at desc);
+
+alter table public.profiles enable row level security;
+alter table public.chat_messages enable row level security;
+alter table public.calibration_feedback enable row level security;
+
+-- Drop & recreate strict per-user RLS policies so auth.uid() = user_id on every operation
+drop policy if exists "profiles_own_all" on public.profiles;
+create policy "profiles_own_all" on public.profiles
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "messages_own_all" on public.chat_messages;
+create policy "messages_own_all" on public.chat_messages
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+drop policy if exists "feedback_own_all" on public.calibration_feedback;
+create policy "feedback_own_all" on public.calibration_feedback
+  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
