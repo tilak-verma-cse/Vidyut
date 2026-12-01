@@ -63,7 +63,7 @@ window.VidyutSVG = (function () {
       <path d="M24 80 A56 56 0 0 1 136 80" fill="none" stroke="var(--dot)" stroke-width="13" stroke-linecap="round"/>
       <path d="M24 80 A56 56 0 0 1 136 80" fill="none" stroke="${color}" stroke-width="13" stroke-linecap="round" stroke-dasharray="${dash} 300"/>
       <text x="80" y="70" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="27" font-weight="700" fill="var(--ink)">${score}</text>
-      <text x="80" y="88" text-anchor="middle" font-size="10" font-weight="800" fill="var(--muted)">COSMIC INDEX</text>
+      <text x="80" y="88" text-anchor="middle" font-size="10" font-weight="800" fill="var(--muted)">VIDYUT CHARGE</text>
     </svg>`;
   }
 
@@ -136,12 +136,12 @@ window.VidyutSVG = (function () {
       }).join("");
       housesSvg += `
         <polygon class="${cls}" data-house="${h}" points="${polyMap[h]}" fill="transparent" stroke="var(--border)" stroke-width="1.8"/>
-        <text pointer-events="none" x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--muted)">H${h} · ${SIGN_SHORT[signIdx]}</text>
+        <text pointer-events="none" x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="10" font-weight="800" fill="var(--muted)">S${h} · ${SIGN_SHORT[signIdx]}</text>
         ${plText}
       `;
     }
 
-    return `<svg viewBox="0 0 400 340" aria-label="North Indian ${varga} Chart">
+    return `<svg viewBox="0 0 400 340" aria-label="Diamond ${varga} Sky Map">
       <rect x="20" y="10" width="360" height="320" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2.6"/>
       ${housesSvg}
     </svg>`;
@@ -184,17 +184,17 @@ window.VidyutSVG = (function () {
       }).join("");
       boxes += `
         <rect class="${cls}" data-house="${houseNum}" x="${x}" y="${y}" width="${w}" height="${h}" fill="${SIGN_ELEM_BG[s]}" fill-opacity="0.45" stroke="var(--border)" stroke-width="2"/>
-        <text pointer-events="none" x="${x + 6}" y="${y + 14}" font-size="10" font-weight="800" fill="var(--muted)">${SIGN_SHORT[s]} · H${houseNum}</text>
-        ${s === lagnaSign ? `<line pointer-events="none" x1="${x}" y1="${y + 18}" x2="${x + 18}" y2="${y}" stroke="var(--red)" stroke-width="2.2"/><text pointer-events="none" x="${x + w - 8}" y="${y + 14}" text-anchor="end" font-size="10" font-weight="800" fill="var(--red)">ASC</text>` : ""}
+        <text pointer-events="none" x="${x + 6}" y="${y + 14}" font-size="10" font-weight="800" fill="var(--muted)">${SIGN_SHORT[s]} · S${houseNum}</text>
+        ${s === lagnaSign ? `<line pointer-events="none" x1="${x}" y1="${y + 18}" x2="${x + 18}" y2="${y}" stroke="var(--red)" stroke-width="2.2"/><text pointer-events="none" x="${x + w - 8}" y="${y + 14}" text-anchor="end" font-size="10" font-weight="800" fill="var(--red)">RISE</text>` : ""}
         ${pls}
       `;
     }
 
-    return `<svg viewBox="0 0 400 340" aria-label="South Indian ${varga} Chart">
+    return `<svg viewBox="0 0 400 340" aria-label="Square ${varga} Sky Map">
       <rect x="16" y="14" width="368" height="312" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="2.6"/>
       ${boxes}
-      <text x="200" y="162" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="18" font-weight="700" fill="var(--ink)">South Indian ${varga}</text>
-      <text x="200" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)">Lagna: ${esc(SIGN_SHORT[lagnaSign])} · Lahiri Sidereal</text>
+      <text x="200" y="162" text-anchor="middle" font-family="Fredoka,sans-serif" font-size="18" font-weight="700" fill="var(--ink)">Square ${varga === "D9" ? "Inner Layer" : "Core Sky"}</text>
+      <text x="200" y="182" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--muted)">Anchor: ${esc(SIGN_SHORT[lagnaSign])} · Star Sky</text>
     </svg>`;
   }
 
@@ -225,7 +225,7 @@ window.VidyutSVG = (function () {
               fill="${SIGN_ELEM_BG[s]}" stroke="var(--border)" stroke-width="1.6"/>
         <line x1="${x1m.toFixed(1)}" y1="${y1m.toFixed(1)}" x2="${xi.toFixed(1)}" y2="${yi.toFixed(1)}" stroke="var(--dot)" stroke-width="1.2"/>
         <text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="#1d2026">${SIGN_GLYPH[s]}</text>
-        <text x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--muted)">H${i + 1}</text>
+        <text x="${hx.toFixed(1)}" y="${(hy + 4).toFixed(1)}" text-anchor="middle" font-size="9" font-weight="800" fill="var(--muted)">S${i + 1}</text>
       `;
     }
 
@@ -246,8 +246,8 @@ window.VidyutSVG = (function () {
     const ptsList = Object.entries(hell.ws_planets).map(([name, info]) => ({
       name, glyph: P_GLYPH[name] || name[0], lon: info.lon, label: `${name} ${info.dms}`
     }));
-    ptsList.push({ name: "Fortune", glyph: "⊕", lon: hell.lot_of_fortune.lon, label: `Fortune ${hell.lot_of_fortune.dms}` });
-    ptsList.push({ name: "Spirit", glyph: "❖", lon: hell.lot_of_spirit.lon, label: `Spirit ${hell.lot_of_spirit.dms}` });
+    ptsList.push({ name: "Flow Point", glyph: "⊕", lon: hell.lot_of_fortune.lon, label: `Flow Point ${hell.lot_of_fortune.dms}` });
+    ptsList.push({ name: "Drive Point", glyph: "❖", lon: hell.lot_of_spirit.lon, label: `Drive Point ${hell.lot_of_spirit.dms}` });
     ptsList.sort((a, b) => a.lon - b.lon);
 
     let lastA = -999;
@@ -265,14 +265,14 @@ window.VidyutSVG = (function () {
       `;
     });
 
-    return `<svg viewBox="0 0 420 420" aria-label="Hellenistic Whole-Sign & Aspect Wheel">
+    return `<svg viewBox="0 0 420 420" aria-label="Orbit Mandala & Aspect Wheel">
       <circle cx="${cx}" cy="${cy}" r="${rOut + 4}" fill="var(--surface)" stroke="var(--border)" stroke-width="2.5"/>
       ${wedges}
       <circle cx="${cx}" cy="${cy}" r="${rIn}" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8"/>
       ${aspectLines}
       ${planetsSvg}
       <line x1="${cx - rOut - 6}" y1="${cy}" x2="${cx - rMid + 4}" y2="${cy}" stroke="#EA4335" stroke-width="2.6"/>
-      <text x="${cx - rOut - 2}" y="${cy - 6}" font-size="10" font-weight="800" fill="#EA4335">ASC</text>
+      <text x="${cx - rOut - 2}" y="${cy - 6}" font-size="10" font-weight="800" fill="#EA4335">RISE</text>
     </svg>`;
   }
 
@@ -338,13 +338,17 @@ window.VidyutSVG = (function () {
       else if (name === "Solar Plexus") shape = `<polygon points="${x + 22},${y - 20} ${x + 22},${y + 20} ${x - 20},${y}" fill="${fill}" stroke="var(--border)" stroke-width="2.4"/>`;
       else shape = `<rect x="${x - 22}" y="${y - 20}" width="44" height="40" rx="7" fill="${fill}" stroke="var(--border)" stroke-width="2.4"/>`;
 
-      const shortLbl = name === "Solar Plexus" ? "ESP" : name;
+      const lblMap = {
+        Head: "Head", Ajna: "Mind", Throat: "Voice", G: "Core",
+        Heart: "Will", Spleen: "Sense", Sacral: "Fuel", "Solar Plexus": "Mood", Root: "Root"
+      };
+      const shortLbl = lblMap[name] || name;
       return `${shape}<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="9.5" font-weight="800" fill="${textFill}">${esc(shortLbl)}</text>`;
     }
 
     const shapesSvg = Object.entries(centers).map(([nm, cfg]) => centerShape(nm, cfg)).join("");
 
-    return `<svg viewBox="0 0 340 440" aria-label="Human Design BodyGraph">
+    return `<svg viewBox="0 0 340 440" aria-label="Vidyut Circuit Map">
       <rect x="8" y="8" width="324" height="424" rx="20" fill="var(--bg)" stroke="var(--border)" stroke-width="2"/>
       ${wires}
       ${shapesSvg}

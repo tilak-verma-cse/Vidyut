@@ -13,22 +13,22 @@ import swisseph as swe
 import engine
 
 TARABALA_NAMES = [
-    (1, "Janma (Body/Intensity)", 0),
-    (2, "Sampat (Wealth/Prosperity)", 10),
-    (3, "Vipat (Obstacles/Caution)", -8),
-    (4, "Kshema (Well-being/Comfort)", 9),
-    (5, "Pratyak (Friction/Delay)", -7),
-    (6, "Sadhana (Achievement/Flow)", 11),
-    (7, "Naidhana (Vulnerable/Rest)", -11),
-    (8, "Mitra (Support/Friends)", 9),
-    (0, "Parama Mitra (Great Ally)", 12),
+    (1, "Mirror Spark (Self & Focus)", 0),
+    (2, "Windfall Flow (Growth & Ease)", 10),
+    (3, "Crosswind Alert (Friction & Pacing)", -8),
+    (4, "Safe Harbor (Comfort & Recharge)", 9),
+    (5, "Speed-Bump Beat (Patience & Check)", -7),
+    (6, "Mastery Flow (Execution & Wins)", 11),
+    (7, "Low-Battery Dip (Rest & Protect)", -11),
+    (8, "Ally Current (Support & Teamwork)", 9),
+    (0, "Super-Ally Surge (Peak Synergy)", 12),
 ]
 
 DAY_OFFICERS = [
-    ("Jian (Establish)", 6), ("Chu (Remove)", 5), ("Man (Full)", 8),
-    ("Ping (Balance)", 6), ("Ding (Settle)", 8), ("Zhi (Execute)", 4),
-    ("Po (Break)", -9), ("Wei (Danger)", -6), ("Cheng (Success)", 11),
-    ("Shou (Receive)", 7), ("Kai (Open)", 10), ("Bi (Close)", -4),
+    ("Build & Start", 6), ("Reset & Clear", 5), ("Peak & Harvest", 8),
+    ("Balance & Align", 6), ("Settle & Lock", 8), ("Steady Execution", 4),
+    ("Breakthrough Shift", -9), ("Caution & Buffer", -6), ("Success Lock", 11),
+    ("Receive & Absorb", 7), ("Open Doors", 10), ("Wrap-Up & Quiet", -4),
 ]
 
 # Weekday index 0=Mon..6=Sun -> 1-indexed segment out of 8 daytime parts
@@ -168,22 +168,22 @@ def _compute_single_day(chart, dt_obj):
     bazi_tags = []
     bazi_pts = 0
     if d_gz["stem_elem"] in bazi["useful_gods"] or d_gz["branch_elem"] in bazi["useful_gods"]:
-        bazi_tags.append(f"Useful God ({d_gz['stem_elem']}/{d_gz['branch_elem']})")
+        bazi_tags.append(f"Balancing Element ({d_gz['stem_elem']}/{d_gz['branch_elem']})")
         bazi_pts += 8
     if d_gz["branch"] in TIAN_YI_NOBLE.get(bazi["day_stem"], ()):
-        bazi_tags.append("Tian Yi Heavenly Nobleman")
+        bazi_tags.append("Mentor Aid Active")
         bazi_pts += 6
     if (d_gz["branch"] - bazi["day_branch"]) % 12 == 6:
-        bazi_tags.append("Day-Branch Clash")
+        bazi_tags.append("Day Tempo Friction")
         bazi_pts -= 9
     elif (d_gz["branch"] + bazi["day_branch"]) % 12 == 1:
-        bazi_tags.append("Day-Branch Six Harmony")
+        bazi_tags.append("Pairwise Flow Link")
         bazi_pts += 7
     elif d_gz["branch"] != bazi["day_branch"] and (d_gz["branch"] - bazi["day_branch"]) % 4 == 0:
-        bazi_tags.append("Day-Branch Trio Harmony (San He)")
+        bazi_tags.append("Triple Element Sync")
         bazi_pts += 5
     if (d_gz["branch"] - bazi["year_branch"]) % 12 == 6:
-        bazi_tags.append("Year-Branch Clash")
+        bazi_tags.append("Year Tempo Friction")
         bazi_pts -= 5
 
     # Tight Tropical inner-planet transits (<= 2 deg)
@@ -194,38 +194,38 @@ def _compute_single_day(chart, dt_obj):
         t_lon = trp[tp]["lon"]
         for np_name in ("Sun", "Moon", "Mercury", "Venus", "Mars", "Jupiter"):
             sep = engine.ang_sep(t_lon, natal_trp[np_name]["lon"])
-            for aname, ang, pts in [("trine", 120, 4), ("sextile", 60, 3), ("conj", 0, 3), ("square", 90, -3), ("opp", 180, -3)]:
+            for aname, ang, pts in [("flow", 120, 4), ("spark", 60, 3), ("align", 0, 3), ("friction", 90, -3), ("tension", 180, -3)]:
                 if abs(sep - ang) <= 2.0:
-                    inner_hits.append(f"t.{tp} {aname} n.{np_name} ({abs(sep-ang):.1f}°)")
-                    transit_pts += pts if tp != "Mars" or aname in ("trine", "sextile") else -2
+                    inner_hits.append(f"Sky {tp} {aname} birth {np_name} ({abs(sep-ang):.1f}°)")
+                    transit_pts += pts if tp != "Mars" or aname in ("flow", "spark") else -2
 
-    # Compute Daily Cosmic Score (0..100) + Transparent Breakdown
+    # Compute Daily Vidyut Charge (0..100) + Transparent Breakdown
     cb_pts = 11 if chandrabala_h in CHANDRABALA_FAV else (3 if chandrabala_h in CHANDRABALA_NEUT else (-12 if chandrabala_h == 8 else -5))
     sav_pts = round((sav_bindus - 28) * 1.4)
     clamped_tr = max(-8, min(8, transit_pts))
     score = int(max(22, min(96, round(60 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_pts * 0.5 + clamped_tr))))
 
     if score >= 74:
-        vibe = "Green Light"
+        vibe = "Peak Charge"
     elif score >= 54:
-        vibe = "Steady Flow"
+        vibe = "Steady Current"
     else:
-        vibe = "Rest & Reflect"
+        vibe = "Recharge Mode"
 
     dos = []
     watch = []
     if tara_pts > 0:
-        dos.append(f"Lean into {tara_name.split('(')[0].strip()} Tara momentum")
+        dos.append(f"Ride today's {tara_name.split('(')[0].strip()} wave for key tasks")
     else:
         watch.append(f"{tara_name} — avoid forced gambles or rushed agreements")
     if chandrabala_h in CHANDRABALA_FAV:
-        dos.append(f"Moon in H{chandrabala_h} from natal Moon supports outreach & execution")
+        dos.append(f"Mind Sync in Sector {chandrabala_h} backs outreach & clear execution")
     elif chandrabala_h == 8:
-        watch.append("Ashtama Chandra (Moon 8th from natal Moon) — prioritize rest & low-stakes work")
+        watch.append("Low Mind Sync Phase (Sector 8) — prioritize rest & low-stakes work")
     if sav_bindus >= 30:
-        dos.append(f"High natal SAV ({sav_bindus} bindus) in {sid['Moon']['sign_name']} backs confidence")
+        dos.append(f"High Zone Battery ({sav_bindus} pts) in {sid['Moon']['sign_name']} backs confidence")
     if bazi["useful_gods"]:
-        dos.append(f"Align habits with BaZi Useful Gods ({', '.join(bazi['useful_gods'][:2])})")
+        dos.append(f"Lean into Balancing Elements ({', '.join(bazi['useful_gods'][:2])})")
 
     return {
         "date": dt_obj.isoformat(),
@@ -256,7 +256,7 @@ def _compute_single_day(chart, dt_obj):
         "moon_sign": sid["Moon"]["sign_name"],
         "moon_house_lagna": m_house_lagna,
         "chandrabala_house": chandrabala_h,
-        "chandrabala_status": "Favorable" if chandrabala_h in CHANDRABALA_FAV else ("Ashtama Caution" if chandrabala_h == 8 else "Moderate"),
+        "chandrabala_status": "Synced Flow" if chandrabala_h in CHANDRABALA_FAV else ("Soft Recharge Caution" if chandrabala_h == 8 else "Balanced"),
         "tarabala": tara_name,
         "sav_bindus": sav_bindus,
         "bazi_day_pillar": f"{d_gz['zh']} {d_gz['py']}",
@@ -347,7 +347,7 @@ def _compute_monthly(chart, year, month):
     for deg, jname, br in engine.JIE_DEFS:
         jjd = engine.find_jie_jd(year, deg)
         if jd_s <= jjd <= jd_e:
-            jie_in_month = f"{jname} ({engine.jd_to_datetime_str(jjd, tz)}) -> {engine.BRANCHES_PY[br]} month"
+            jie_in_month = f"{jname} ({engine.jd_to_datetime_str(jjd, tz)}) -> {engine.ANIMALS[br]} Month"
             break
 
     # Sidereal planetary ingresses during month
@@ -435,12 +435,12 @@ def _compute_yearly(chart, target_year):
                       if int(lp["years"].split("-")[0]) <= target_year <= int(lp["years"].split("-")[1])), None)
     bazi_alerts = []
     if ay_gz["stem_elem"] in bazi["useful_gods"] or ay_gz["branch_elem"] in bazi["useful_gods"]:
-        bazi_alerts.append(f"Aligns with Useful God ({ay_gz['stem_elem']}/{ay_gz['branch_elem']})")
+        bazi_alerts.append(f"Boosts Balancing Element ({ay_gz['stem_elem']}/{ay_gz['branch_elem']})")
     for p in bazi["pillars"]:
         if (ay_gz["branch"] - p["branch"]) % 12 == 6:
-            bazi_alerts.append(f"Clashes natal {p['name']} ({p['py']})")
+            bazi_alerts.append(f"Tension shift with birth {p['name']} ({p['py']})")
         elif ay_gz["branch"] == p["branch"]:
-            bazi_alerts.append(f"Fu Yin (doubles) natal {p['name']} ({p['py']})")
+            bazi_alerts.append(f"Double Echo on birth {p['name']} ({p['py']})")
 
     # Saturn & Jupiter Transit Diagnosis at mid-year
     sid_mid = engine.calc_positions(jd_mid, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False)
@@ -449,14 +449,14 @@ def _compute_yearly(chart, target_year):
     sat_from_moon = ((sat_s - para["rashi"]["sign"]) % 12) + 1
     jup_from_moon = ((jup_s - para["rashi"]["sign"]) % 12) + 1
     sat_tag = (
-        "Sade Sati Phase" if sat_from_moon in (12, 1, 2) else
-        "Ashtama Shani (H8 from Moon)" if sat_from_moon == 8 else
-        "Kantaka Shani (H4/7/10 from Moon)" if sat_from_moon in (4, 7, 10) else
-        f"Saturn H{sat_from_moon} from Moon (Steady)"
+        "Deep Reset Phase (Saturn near Moon Zone)" if sat_from_moon in (12, 1, 2) else
+        "Heavy Restructuring (Saturn Sector 8 from Moon)" if sat_from_moon == 8 else
+        "Structure Pressure Check (Saturn Angle)" if sat_from_moon in (4, 7, 10) else
+        f"Saturn Sector {sat_from_moon} from Moon (Steady Tempo)"
     )
     jup_tag = (
-        f"Jupiter H{jup_from_moon} from Moon (Favorable Expansion)" if jup_from_moon in (1, 2, 5, 7, 9, 11) else
-        f"Jupiter H{jup_from_moon} from Moon (Internal Growth)"
+        f"Jupiter Sector {jup_from_moon} from Moon (Growth & Expansion)" if jup_from_moon in (1, 2, 5, 7, 9, 11) else
+        f"Jupiter Sector {jup_from_moon} from Moon (Inner Consolidation)"
     )
 
     # 12-Month Energy Curve (sampled on 15th of each month for crisp responsive plot)
@@ -469,7 +469,7 @@ def _compute_yearly(chart, target_year):
         "year": target_year,
         "solar_return_dt": engine.jd_to_datetime_str(jd_sr, tz),
         "varsha_lagna": engine.dms_str(sr_ang["Asc"], True),
-        "muntha": f"{engine.SIGNS[muntha_sign]} (Varsha H{muntha_house})",
+        "muntha": f"{engine.SIGNS[muntha_sign]} (Annual Sector {muntha_house})",
         "lal_kitab": engine.lal_kitab_varshaphal(chart["lal_kitab"]["natal_houses"], max(1, target_year - by + 1)),
         "hellenistic_bday": hell_bday,
         "vimshottari": {"jan": vim_jan, "jul": vim_jul, "dec": vim_dec},

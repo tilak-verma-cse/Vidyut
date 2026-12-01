@@ -443,26 +443,26 @@ def compute_parashari(jd, lat, lon, alt, tz):
     assert sum(sav) == 337, f"SAV invariant failed: {sum(sav)}"
     sav_by_house = {h: sav[(lagna_sign + h - 1) % 12] for h in range(1, 13)}
 
-    # Key Yogas
+    # Key Pattern Boosters
     yogas = []
     if ((grahas["Jupiter"]["sign"] - grahas["Moon"]["sign"]) % 12) in (0, 3, 6, 9):
-        yogas.append("Gajakesari Yoga (Jupiter in Kendra from Moon)")
+        yogas.append("Mind-Wisdom Sync (Jupiter anchored to Moon)")
     if grahas["Sun"]["sign"] == grahas["Mercury"]["sign"]:
-        yogas.append("Budhaditya Yoga (Sun + Mercury in same sign)")
-    # Vimala / Harsha / Sarala Vipareeta Rajayoga
+        yogas.append("Sharp Intellect Merge (Sun + Mercury aligned)")
+    # Bounceback / Turning-Point Strengths
     lord6 = SIGN_LORD[(lagna_sign + 5) % 12]
     lord8 = SIGN_LORD[(lagna_sign + 7) % 12]
     lord12 = SIGN_LORD[(lagna_sign + 11) % 12]
     if grahas[lord8]["house"] in (6, 8, 12):
-        yogas.append(f"Sarala/Vimala Vipareeta Yoga (8th lord {lord8} in H{grahas[lord8]['house']})")
+        yogas.append(f"Phoenix Bounceback (Sector 8 guide {lord8} in Sector {grahas[lord8]['house']})")
     if grahas[lord12]["house"] in (6, 8, 12):
-        yogas.append(f"Vimala Vipareeta Yoga (12th lord {lord12} in H{grahas[lord12]['house']})")
-    # Yogakaraka
+        yogas.append(f"Resilience Flip (Sector 12 guide {lord12} in Sector {grahas[lord12]['house']})")
+    # Key Catalyst Planet
     kendra_lords = {SIGN_LORD[(lagna_sign + k) % 12] for k in (0, 3, 6, 9)}
     trikona_lords = {SIGN_LORD[(lagna_sign + t) % 12] for t in (0, 4, 8)}
     for p in (kendra_lords & trikona_lords):
         if p != SIGN_LORD[lagna_sign]:
-            yogas.append(f"Yogakaraka {p} in H{grahas[p]['house']} ({grahas[p]['sign_name']})")
+            yogas.append(f"Key Catalyst {p} in Sector {grahas[p]['house']} ({grahas[p]['sign_name']})")
     # Kaal Sarp check
     r_lon, k_lon = grahas["Rahu"]["lon"], grahas["Ketu"]["lon"]
     rk = sum(1 for p in PLANETS_7 if 0 < (grahas[p]["lon"] - r_lon) % 360.0 < (k_lon - r_lon) % 360.0)
@@ -784,7 +784,7 @@ def lal_kitab_varshaphal(natal_houses, running_age):
     pakka_active = [p for p, h in annual.items() if h in LK_PAKKA.get(p, [])]
     uchcha_active = [p for p, h in annual.items() if h in LK_UCHCHA.get(p, [])]
     neecha_active = [p for p, h in annual.items() if h in LK_NEECHA.get(p, [])]
-    summary = ", ".join(f"{p}->H{annual[p]}" for p in ("Saturn", "Jupiter", "Rahu", "Ketu", "Sun", "Moon"))
+    summary = ", ".join(f"{p}->Sector {annual[p]}" for p in ("Saturn", "Jupiter", "Rahu", "Ketu", "Sun", "Moon"))
     return {
         "running_age": age,
         "completed_age": age - 1,
@@ -792,7 +792,7 @@ def lal_kitab_varshaphal(natal_houses, running_age):
         "pakka_active": pakka_active,
         "uchcha_active": uchcha_active,
         "neecha_active": neecha_active,
-        "summary": f"Running Age {age} Varshaphal: {summary}",
+        "summary": f"Age {age} Orbit Shift: {summary}",
     }
 
 
@@ -800,13 +800,13 @@ def compute_lal_kitab(parashari, current_year=None, birth_year=None):
     natal_h = {p: parashari["grahas"][p]["house"] for p in PLANETS_9}
     rinas = []
     if any(natal_h[p] in (2, 5, 9, 12) for p in ("Venus", "Saturn", "Rahu")):
-        rinas.append("Pitri Rina (Ancestral/Father Duty)")
+        rinas.append("Legacy & Mentors Lesson (Guidance Focus)")
     if any(natal_h[p] in (1, 8) for p in ("Mercury", "Ketu")):
-        rinas.append("Bhratri Rina (Relatives/Peers)")
+        rinas.append("Peers & Promises Lesson (Teamwork Focus)")
     if natal_h["Ketu"] == 4:
-        rinas.append("Matri Rina (Mother)")
+        rinas.append("Home & Roots Lesson (Grounding Focus)")
     if any(natal_h[p] == 5 for p in ("Venus", "Saturn", "Rahu", "Ketu")):
-        rinas.append("Swayam Rina (Self)")
+        rinas.append("Self-Trust Lesson (Personal Initiative)")
 
     pakka_natal = [p for p, h in natal_h.items() if h in LK_PAKKA.get(p, [])]
     running_age = max(1, (current_year - birth_year + 1) if (current_year and birth_year) else 1)
@@ -846,11 +846,11 @@ NAYIN = [
 ]
 ELEM_ORDER = ["Wood", "Fire", "Earth", "Metal", "Water"]
 TEN_GODS = {
-    (0, True): "Bi Jian (Companion)", (0, False): "Jie Cai (Rob Wealth)",
-    (1, True): "Shi Shen (Eating God)", (1, False): "Shang Guan (Hurting Officer)",
-    (2, True): "Pian Cai (Indirect Wealth)", (2, False): "Zheng Cai (Direct Wealth)",
-    (3, True): "Qi Sha (Seven Killings)", (3, False): "Zheng Guan (Direct Officer)",
-    (4, True): "Pian Yin (Indirect Resource)", (4, False): "Zheng Yin (Direct Resource)",
+    (0, True): "Equal Ally", (0, False): "Bold Challenger",
+    (1, True): "Creative Spark", (1, False): "Sharp Rebel",
+    (2, True): "Windfall Drive", (2, False): "Steady Builder",
+    (3, True): "Pressure Catalyst", (3, False): "Structured Authority",
+    (4, True): "Intuitive Insight", (4, False): "Deep Support",
 }
 JIE_DEFS = [
     (315, "Lichun", 2), (345, "Jingzhe", 3), (15, "Qingming", 4), (45, "Lixia", 5),
@@ -1440,15 +1440,15 @@ def analyze_date(chart, target_date_str):
     for cyc_name, cyc_gz in [("Annual", ay_gz), ("Month", am_gz)]:
         for n_name, nb in natal_branches.items():
             if (cyc_gz["branch"] - nb) % 12 == 6:
-                bazi_hits.append(f"{cyc_name} {cyc_gz['py']} CLASHES natal {n_name} ({BRANCHES_PY[nb]})")
+                bazi_hits.append(f"{cyc_name} {cyc_gz['py']} TENSION SHIFT vs natal {n_name} ({BRANCHES_PY[nb]})")
             elif cyc_gz["branch"] == nb:
-                bazi_hits.append(f"{cyc_name} {cyc_gz['py']} FU YIN (doubles) natal {n_name} ({BRANCHES_PY[nb]})")
+                bazi_hits.append(f"{cyc_name} {cyc_gz['py']} DOUBLE ECHO on natal {n_name} ({BRANCHES_PY[nb]})")
 
     # Transits on target date (Sidereal & Tropical)
     trp_t = calc_positions(t_jd, sidereal=False, include_outer=True, use_true_node=True)
     sid_t = calc_positions(t_jd, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False, use_true_node=False)
 
-    # Tight transits to natal Sidereal grahas (Saturn, Jupiter, Mars, Rahu within 3 deg)
+    # Tight transits to natal Sidereal grahas (Saturn, Jupiter, Mars, Rahu within 3.5 deg)
     natal_sid = chart["parashari"]["grahas"]
     sid_hits = []
     for tp in ("Saturn", "Jupiter", "Mars", "Rahu"):
@@ -1457,7 +1457,7 @@ def analyze_date(chart, target_date_str):
         for np_name in PLANETS_9:
             d = ang_sep(t_lon, natal_sid[np_name]["lon"])
             if d <= 3.5:
-                sid_hits.append(f"Transit {tp} (H{t_h} {sid_t[tp]['sign_name']}) conj natal {np_name} ({d:.2f} deg)")
+                sid_hits.append(f"Sky {tp} (Sector {t_h} {sid_t[tp]['sign_name']}) aligns with birth {np_name} ({d:.2f} deg)")
 
     # Tight Tropical outer-planet aspects to natal Tropical planets
     natal_trp = chart["hellenistic"]["ws_planets"]
@@ -1466,9 +1466,9 @@ def analyze_date(chart, target_date_str):
         t_lon = trp_t[tp]["lon"]
         for np_name in ("Sun", "Moon", "Mercury", "Venus", "Mars"):
             d = ang_sep(t_lon, natal_trp[np_name]["lon"])
-            for aname, ang in [("conj", 0), ("square", 90), ("opp", 180), ("trine", 120)]:
+            for aname, ang in [("align", 0), ("friction (90 deg)", 90), ("tension (180 deg)", 180), ("flow (120 deg)", 120)]:
                 if abs(d - ang) <= 2.5:
-                    trp_hits.append(f"t.{tp} ({trp_t[tp]['sign_name']}) {aname} n.{np_name} ({abs(d-ang):.2f} deg)")
+                    trp_hits.append(f"Orbit {tp} ({trp_t[tp]['sign_name']}) {aname} birth {np_name} ({abs(d-ang):.2f} deg)")
 
     return {
         "date": target_date_str,
@@ -1490,13 +1490,12 @@ def analyze_date(chart, target_date_str):
 
 
 def synthesize_best_combo(chart, today_info):
-    """Produce dynamic Best-Combo synthesis panels for the active profile."""
+    """Produce dynamic Best-Combo synthesis panels in plain Vidyut Observatory terminology."""
     para = chart["parashari"]
     bazi = chart["bazi"]
     hd = chart["human_design"]
     hell = chart["hellenistic"]
     kp = chart["kp"]
-    lk = chart["lal_kitab"]
     sup = chart["supporting"]
     g = para["grahas"]
 
@@ -1505,54 +1504,54 @@ def synthesize_best_combo(chart, today_info):
     hz = today_info["hellenistic"]["zr_spirit"]
     bz_dy = today_info["bazi"]["da_yun"]["pillar"]["py"] if today_info["bazi"]["da_yun"] else "N/A"
     m1 = (
-        f"Active Vimshottari: {v['md']}–{v['ad']}–{v['pd']} ({v['pd_range']}); "
-        f"Ashtottari MD: {today_info['ashtottari']['md']}. "
-        f"BaZi {today_info['bazi']['annual_pillar']['py']} ({today_info['bazi']['annual_pillar']['nayin']}) "
-        f"inside Da Yun {bz_dy}. "
-        f"Hellenistic Age {today_info['hellenistic']['completed_age']} Profection: "
-        f"H{today_info['hellenistic']['profection_house']} {today_info['hellenistic']['profection_sign']} "
-        f"(Lord: {today_info['hellenistic']['lord_of_year']}); "
-        f"ZR Spirit: {hz.get('l1','?')} / {hz.get('l2','?')} ({hz.get('l2_range','')})."
+        f"Active Chapter: {v['md']}–{v['ad']}–{v['pd']} ({v['pd_range']}); "
+        f"Alt Clock: {today_info['ashtottari']['md']}. "
+        f"Year Element {today_info['bazi']['annual_pillar']['py']} ({today_info['bazi']['annual_pillar']['nayin']}) "
+        f"inside 10-Year Wind {bz_dy}. "
+        f"Annual Spotlight Age {today_info['hellenistic']['completed_age']}: "
+        f"Sector {today_info['hellenistic']['profection_house']} {today_info['hellenistic']['profection_sign']} "
+        f"(Guide: {today_info['hellenistic']['lord_of_year']}); "
+        f"Drive Tide: {hz.get('l1','?')} / {hz.get('l2','?')} ({hz.get('l2_range','')})."
     )
 
     # Module 2: Decisions & Mind
     m2 = (
-        f"Human Design {hd['type']} | {hd['authority']} | Profile {hd['profile']} | "
-        f"Personality Sun Gate {hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']}). "
-        f"Vedic Mercury in H{g['Mercury']['house']} ({g['Mercury']['sign_name']}{' R' if g['Mercury']['retro'] else ''}); "
-        f"KP Lagna Star/Sub = {kp['ruling_planets']['lagna_star']}/{kp['ruling_planets']['lagna_sub']}."
+        f"Circuit Type: {hd['type']} | Decision Compass: {hd['authority']} | Archetype {hd['profile']} | "
+        f"Core Sun Code {hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']}). "
+        f"Mind Planet Mercury in Sector {g['Mercury']['house']} ({g['Mercury']['sign_name']}{' R' if g['Mercury']['retro'] else ''}); "
+        f"Precision Mind Trigger = {kp['ruling_planets']['lagna_star']}/{kp['ruling_planets']['lagna_sub']}."
     )
 
     # Module 3: Bonds & Loyalty
     m3 = (
-        f"Parashari H7 lord {SIGN_LORD[(para['lagna']['sign']+6)%12]} with Venus in H{g['Venus']['house']} ({g['Venus']['sign_name']}), "
-        f"H11 (Friends) SAV = {para['sav_by_house'][11]} bindus. "
-        f"Hellenistic 7th WS = {SIGNS[(hell['asc_sign']+6)%12]} (Lord: {TRAD_RULER[(hell['asc_sign']+6)%12]}). "
-        f"Javanese Weton: {sup['javanese_weton']} (Neptu {sup['neptu']} — {sup['lakuning']})."
+        f"Partner Sector 7 guide {SIGN_LORD[(para['lagna']['sign']+6)%12]} with Venus in Sector {g['Venus']['house']} ({g['Venus']['sign_name']}), "
+        f"Social Sector 11 Battery = {para['sav_by_house'][11]} pts. "
+        f"Solar-Grid Sector 7 = {SIGNS[(hell['asc_sign']+6)%12]} (Guide: {TRAD_RULER[(hell['asc_sign']+6)%12]}). "
+        f"Birth-Day Tune: {sup['javanese_weton']} (Score {sup['neptu']} — {sup['lakuning']})."
     )
 
     # Module 4: Energy, Environment & Health
     water_pct = bazi["elem_pct"]["Water"]
     m4 = (
-        f"BaZi Day Master {bazi['day_master']} ({'Strong' if bazi['dm_strong'] else 'Moderate/Weak'}, "
-        f"support {bazi['support_pct']}%, Water {water_pct}%) -> Useful Gods: {', '.join(bazi['useful_gods'])}. "
-        f"Human Design: {len(hd['defined_centers'])} Defined / {len(hd['open_centers'])} Open Centers "
-        f"({', '.join(hd['open_centers'][:4])}...). Tibetan Birth Mewa: {sup['tibetan_mewa']}."
+        f"Core Element {bazi['day_master']} ({'Strong' if bazi['dm_strong'] else 'Balanced'}, "
+        f"support {bazi['support_pct']}%, Water {water_pct}%) -> Balancing Elements: {', '.join(bazi['useful_gods'])}. "
+        f"Circuit Map: {len(hd['defined_centers'])} Active / {len(hd['open_centers'])} Receptive Hubs "
+        f"({', '.join(hd['open_centers'][:4])}...). Harmony Number: {sup['tibetan_mewa']}."
     )
 
     # Module 5: Career & Spatial Alignment
     m5 = (
-        f"Jaimini AK = {para['jaimini']['chara_karakas']['Atmakaraka (AK)']['planet']}, "
-        f"AmK = {para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, "
-        f"Arudha Lagna = {para['jaimini']['arudha_lagna']}, Karakamsha = {para['jaimini']['karakamsha']}. "
-        f"KP 10th Cusp Sub-Lord = {kp['cusps'][9]['sub_lord']}, 2nd Cusp Sub-Lord = {kp['cusps'][1]['sub_lord']}. "
-        f"Vietnamese Kua {sup['vietnamese_kua']} ({sup['kua_group']}): favorable directions {', '.join(sup['favorable_directions'])}."
+        f"Soul Driver = {para['jaimini']['chara_karakas']['Atmakaraka (AK)']['planet']}, "
+        f"Career Compass = {para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, "
+        f"Public Mirror = {para['jaimini']['arudha_lagna']}, Core Calling = {para['jaimini']['karakamsha']}. "
+        f"Career Trigger = {kp['cusps'][9]['sub_lord']}, Income Trigger = {kp['cusps'][1]['sub_lord']}. "
+        f"Power Compass (#{sup['vietnamese_kua']} · {sup['kua_group']}): best directions {', '.join(sup['favorable_directions'])}."
     )
 
     return [
-        {"title": "1. Macro Timing & Turning Points", "combo": "Parashari (35%) + BaZi (25%) + Lal Kitab (20%) + Hellenistic (20%)", "summary": m1},
-        {"title": "2. Decisions & Cognitive Wiring", "combo": "Human Design (45%) + Western Aspects (30%) + KP/Parashari Mind (25%)", "summary": m2},
-        {"title": "3. Relationships, Loyalty & Friends", "combo": "Parashari (30%) + Hellenistic (25%) + Javanese Weton (25%) + HD (20%)", "summary": m3},
-        {"title": "4. Energy, Health & Recharge", "combo": "BaZi (45%) + Human Design (30%) + Tibetan Mewa (25%)", "summary": m4},
-        {"title": "5. Career, Purpose & Spatial Alignment", "combo": "Jaimini + KP + BaZi + Vietnamese Kua", "summary": m5},
+        {"title": "1. Macro Chapters & Turning Points", "combo": "Life Chapters (35%) + Element Winds (25%) + Annual Shift (20%) + Orbit Clock (20%)", "summary": m1},
+        {"title": "2. Decisions & Mind Wiring", "combo": "Circuit Map (45%) + Orbit Links (30%) + Precision Mind (25%)", "summary": m2},
+        {"title": "3. Relationships, Loyalty & Circle", "combo": "Sector Sky (30%) + Solar Grid (25%) + Birth-Day Tune (25%) + Circuit Hubs (20%)", "summary": m3},
+        {"title": "4. Energy, Health & Recharge", "combo": "5-Element Balance (45%) + Circuit Hubs (30%) + Harmony Number (25%)", "summary": m4},
+        {"title": "5. Career, Purpose & Spatial Flow", "combo": "Soul Compass + Precision Triggers + Element Core + Power Compass", "summary": m5},
     ]

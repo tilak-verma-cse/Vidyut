@@ -528,10 +528,10 @@ window.VidyutApp = (function () {
   // ---------------- AI Chat Feeds & Accuracy Calibrator ----------------
   function welcomeHtml() {
     const p = STATE.chart ? STATE.chart.profile : null;
-    const who = p ? `<strong>${esc(p.name)}</strong> (${esc(p.dob)})` : "your active chart";
+    const who = p ? `<strong>${esc(p.name)}</strong> (${esc(p.dob)})` : "your active blueprint";
     return `<div class="msg bot md">
-      <h3>Vidyut AI Guide</h3>
-      <p>Grounded strictly in Swiss Ephemeris positions &amp; Multi-Horizon calculations for ${who}. Runs locally via <strong>Browser WebLLM (WebGPU · Free Unlimited)</strong> or instant <strong>Vidyut Core Engine</strong>.</p>
+      <h3>Vidyut AI Copilot</h3>
+      <p>Grounded strictly in computed celestial telemetry &amp; Pulse Windows for ${who}. Runs locally via <strong>Browser WebLLM (WebGPU · Free Unlimited)</strong> or instant <strong>Vidyut Core Engine</strong>.</p>
     </div>`;
   }
 
@@ -579,7 +579,7 @@ window.VidyutApp = (function () {
       if (!f) return null;
       const b = document.createElement("div");
       b.className = "msg bot md";
-      b.innerHTML = `<p class="sub">Computing Swiss Ephemeris context...</p>`;
+      b.innerHTML = `<p class="sub">Calibrating celestial voltage context...</p>`;
       f.appendChild(b);
       f.scrollTop = f.scrollHeight;
       return b;
@@ -655,19 +655,19 @@ window.VidyutApp = (function () {
     if (!STATE.chart || !STATE.horizons) return;
     const c = STATE.chart, p = c.profile, h = STATE.horizons;
     const md = [
-      `# Vidyut Multi-System Dossier: ${p.name}`,
-      `- Birth: ${p.dob} ${p.time} (TZ UTC${p.tz >= 0 ? "+" : ""}${p.tz}, TST ${p.tst}) at ${p.place} [${p.lat}, ${p.lon}]`,
-      `- Lagna: ${c.parashari.lagna.dms} | Moon: ${c.parashari.grahas.Moon.dms} (${c.parashari.panchanga.nakshatra})`,
-      `- BaZi: ${c.bazi.pillars.map((x) => `${x.name} ${x.zh} ${x.py}`).join(" | ")} | Useful Gods: ${c.bazi.useful_gods.join(", ")}`,
-      `- Human Design: ${c.human_design.type} (${c.human_design.profile}) | ${c.human_design.authority} | Cross ${c.human_design.incarnation_cross}`,
-      `- Hellenistic: ${c.hellenistic.sect} | Asc ${c.hellenistic.asc} | Fortune ${c.hellenistic.lot_of_fortune.dms} | Spirit ${c.hellenistic.lot_of_spirit.dms}`,
+      `# Vidyut Celestial Blueprint Dossier: ${p.name}`,
+      `- Birth: ${p.dob} ${p.time} (TZ UTC${p.tz >= 0 ? "+" : ""}${p.tz}, Solar Time ${p.tst}) at ${p.place} [${p.lat}, ${p.lon}]`,
+      `- Rising Anchor: ${c.parashari.lagna.dms} | Emotional Core: ${c.parashari.grahas.Moon.dms} (Star Zone: ${c.parashari.panchanga.nakshatra})`,
+      `- 4-Pillar Elements: ${c.bazi.pillars.map((x) => `${x.name} ${x.zh} ${x.py}`).join(" | ")} | Balancing Elements: ${c.bazi.useful_gods.join(", ")}`,
+      `- Operating Style: ${c.human_design.type} (${c.human_design.profile}) | Compass: ${c.human_design.authority} | Theme: ${c.human_design.incarnation_cross}`,
+      `- Solar Grid: ${c.hellenistic.sect} | Horizon Rise ${c.hellenistic.asc} | Flow Point ${c.hellenistic.lot_of_fortune.dms} | Drive Point ${c.hellenistic.lot_of_spirit.dms}`,
       ``,
-      `## Best-Combo Synthesis`,
+      `## Signal Blend Highlights`,
       ...STATE.best_combo.map((b) => `- **${b.title}** (${b.combo}): ${b.summary}`),
       ``,
-      `## Reference Date (${h.ref_date})`,
-      `- Daily Score: ${h.daily.score}/100 (${h.daily.vibe}) | Moon ${h.daily.moon_sign} (H${h.daily.moon_house_lagna}) | Tarabala: ${h.daily.tarabala}`,
-      `- Yearly ${h.yearly.year}: Varsha Lagna ${h.yearly.varsha_lagna} | Muntha ${h.yearly.muntha} | BaZi ${h.yearly.bazi.annual_pillar}`,
+      `## Pulse Window (${h.ref_date})`,
+      `- Daily Vidyut Charge: ${h.daily.score}/100 (${h.daily.vibe}) | Moon ${h.daily.moon_sign} (Sector ${h.daily.moon_house_lagna}) | Star Beat: ${h.daily.tarabala}`,
+      `- Year ${h.yearly.year} Orbit: Year Anchor ${h.yearly.varsha_lagna} | Focus Zone ${h.yearly.muntha} | Element Cycle ${h.yearly.bazi.annual_pillar}`,
     ].join("\n");
 
     const blob = new Blob([md], { type: "text/markdown;charset=utf-8" });
@@ -687,7 +687,7 @@ window.VidyutApp = (function () {
   }
 
   function vibeBadge(score, compact) {
-    const label = score >= 74 ? "Green Light" : (score >= 54 ? "Steady Flow" : "Rest &amp; Reflect");
+    const label = score >= 74 ? "Peak Charge" : (score >= 54 ? "Steady Current" : "Recharge Mode");
     const cls = score >= 74 ? "green" : (score >= 54 ? "yellow" : "red");
     if (compact) return `<span class="pill compact ${cls}">${score}</span>`;
     return `<span class="pill ${cls}">${label} &middot; ${score}</span>`;
@@ -701,18 +701,18 @@ window.VidyutApp = (function () {
     root.innerHTML = `
       <div class="hero-banner">
         <div>
-          <div class="card-kicker">Celestial Command Center · ${esc(p.place)}</div>
-          <h1 style="font-size:28px; margin-bottom:6px;">${esc(p.name)}'s Observatory</h1>
+          <div class="card-kicker">Vidyut Command Deck · ${esc(p.place)}</div>
+          <h1 style="font-size:28px; margin-bottom:6px;">${esc(p.name)}'s Command Deck</h1>
           <p class="sub mb-16">
-            <strong>${esc(pa.lagna.sign_name)}</strong> Sidereal Lagna &middot;
-            <strong>${esc(pa.rashi.sign_name)}</strong> Moon (${esc(pa.panchanga.nakshatra)}) &middot;
-            BaZi <strong>${esc(bz.day_master)}</strong> &middot;
+            <strong>${esc(pa.lagna.sign_name)}</strong> Rising Anchor &middot;
+            <strong>${esc(pa.rashi.sign_name)}</strong> Core Mind (${esc(pa.panchanga.nakshatra)}) &middot;
+            Element Core <strong>${esc(bz.day_master)}</strong> &middot;
             <strong>${esc(hd.type)}</strong> (${esc(hd.profile)})
           </p>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn blue" onclick="VidyutApp.go('charts')">Open Interactive Charts</button>
-            <button class="btn yellow" onclick="VidyutApp.go('today')">Today's Muhurta &amp; Horas</button>
-            <button class="btn green" onclick="VidyutApp.go('timelines')">Explore Dasha Timelines</button>
+            <button class="btn blue" onclick="VidyutApp.go('charts')">Explore Sky Blueprints</button>
+            <button class="btn yellow" onclick="VidyutApp.go('today')">Daily Power Windows</button>
+            <button class="btn green" onclick="VidyutApp.go('timelines')">Open Life Chapters</button>
             <button class="btn" onclick="VidyutApp.exportDossier()">Export Dossier (.md)</button>
           </div>
         </div>
@@ -731,7 +731,7 @@ window.VidyutApp = (function () {
           <div style="display:flex; align-items:center; justify-content:space-between;">
             <div>
               <h3>${esc(d.moon_sign)} Moon</h3>
-              <p class="sub">${esc(d.panchanga.tithi)}<br>Abhijit: <strong class="mono">${esc(d.abhijit_muhurta)}</strong></p>
+              <p class="sub">${esc(d.panchanga.tithi)}<br>Apex Spark: <strong class="mono">${esc(d.abhijit_muhurta)}</strong></p>
             </div>
             ${VidyutSVG.moonPhaseSvg(d.moon_illum_pct, d.moon_phase)}
           </div>
@@ -739,24 +739,24 @@ window.VidyutApp = (function () {
 
         <div class="card green card-hover" onclick="VidyutApp.go('planner')" style="cursor:pointer;">
           <div class="card-kicker">This Week (${w.avg_score}/100 avg)</div>
-          <h3>Best: ${esc(w.best_day.weekday)} (${w.best_day.score})</h3>
-          <p class="sub">${esc(w.best_day.date)} &middot; ${esc(w.best_day.reason)}<br>Monthly Lunations: <strong>${m.lunations.length}</strong></p>
+          <h3>Peak Day: ${esc(w.best_day.weekday)} (${w.best_day.score})</h3>
+          <p class="sub">${esc(w.best_day.date)} &middot; ${esc(w.best_day.reason)}<br>Moon Peaks This Month: <strong>${m.lunations.length}</strong></p>
         </div>
 
         <div class="card purple card-hover" onclick="VidyutApp.go('timelines')" style="cursor:pointer;">
-          <div class="card-kicker">Active Timing Clocks</div>
+          <div class="card-kicker">Active Life Chapter</div>
           <h3>${esc(activeV.md)}-${esc(activeV.ad)}-${esc(activeV.pd)}</h3>
-          <p class="sub">Profection: <strong>H${y.hellenistic_bday.profection_house} ${esc(y.hellenistic_bday.profection_sign)}</strong><br>Da Yun: <strong>${esc(y.bazi.da_yun)}</strong></p>
+          <p class="sub">Spotlight: <strong>Sector ${y.hellenistic_bday.profection_house} ${esc(y.hellenistic_bday.profection_sign)}</strong><br>10-Yr Wind: <strong>${esc(y.bazi.da_yun)}</strong></p>
         </div>
 
         <div class="card blue card-hover" onclick="VidyutApp.go('yearly')" style="cursor:pointer;">
-          <div class="card-kicker">Year ${y.year} Clocks</div>
+          <div class="card-kicker">Year ${y.year} Orbit</div>
           <h3>${esc(y.bazi.annual_pillar)}</h3>
-          <p class="sub">Muntha: <strong>${esc(y.muntha)}</strong><br>Lal Kitab: <strong>Age ${y.lal_kitab.running_age}</strong></p>
+          <p class="sub">Focus Zone: <strong>${esc(y.muntha)}</strong><br>Orbit Shift: <strong>Age ${y.lal_kitab.running_age}</strong></p>
         </div>
       </div>
 
-      <h2 class="mb-16">Best-Combo Synthesis Across Calibrated Systems</h2>
+      <h2 class="mb-16">Signal Blend Highlights Across Calibrated Engines</h2>
       <div class="grid-2 mb-16">
         ${STATE.best_combo.map((b, i) => {
           const tones = ["blue", "purple", "yellow", "green", ""];
@@ -772,9 +772,9 @@ window.VidyutApp = (function () {
         <div class="card-head">
           <div>
             <div class="card-kicker">Year ${y.year} Trajectory</div>
-            <h3>12-Month Cosmic Score Wave</h3>
+            <h3>12-Month Vidyut Charge Wave</h3>
           </div>
-          <button class="btn sm" onclick="VidyutApp.go('yearly')">Full Yearly Almanac &rarr;</button>
+          <button class="btn sm" onclick="VidyutApp.go('yearly')">Full Annual Orbit &rarr;</button>
         </div>
         <div class="svg-stage">${VidyutSVG.renderEnergyWaveSvg(y.monthly_curve, Number(STATE.refDate.slice(5, 7)))}</div>
       </div>
@@ -785,20 +785,20 @@ window.VidyutApp = (function () {
     const d = STATE.horizons.daily;
     const br = d.score_breakdown || {};
     const breakdownRows = [
-      ["Tarabala", br.tarabala || 0],
-      ["Chandrabala", br.chandrabala || 0],
-      ["SAV Strength", br.sav || 0],
-      ["BaZi Harmony", br.bazi || 0],
-      ["Day Officer", br.officer || 0],
-      ["Inner Transits", br.transits || 0],
+      ["Star Beat", br.tarabala || 0],
+      ["Mind Sync", br.chandrabala || 0],
+      ["Zone Battery", br.sav || 0],
+      ["Element Fit", br.bazi || 0],
+      ["Day Climate", br.officer || 0],
+      ["Orbit Pulses", br.transits || 0],
     ];
 
     root.innerHTML = `
       <div class="hero-banner">
         <div>
-          <div class="card-kicker">Daily Panchanga, Muhurta &amp; Hora · ${esc(d.date)}</div>
+          <div class="card-kicker">Daily Voltage, Power Windows &amp; Hourly Currents · ${esc(d.date)}</div>
           <h1 style="font-size:27px;">${esc(d.weekday)} &middot; ${esc(d.vibe)}</h1>
-          <p class="sub">${esc(d.moon_phase)} (${d.moon_illum_pct}% illuminated) in <strong>${esc(d.moon_sign)}</strong> (Natal H${d.moon_house_lagna}) &middot; Sun in <strong>${esc(d.sun_sign)}</strong> &middot; Vara Lord: <strong>${esc(d.vara_lord)}</strong></p>
+          <p class="sub">${esc(d.moon_phase)} (${d.moon_illum_pct}% illuminated) in <strong>${esc(d.moon_sign)}</strong> (Sector ${d.moon_house_lagna}) &middot; Sun in <strong>${esc(d.sun_sign)}</strong> &middot; Day Conductor: <strong>${esc(d.vara_lord)}</strong></p>
         </div>
         <div style="display:flex; align-items:center; gap:14px;">
           ${VidyutSVG.moonPhaseSvg(d.moon_illum_pct, d.moon_phase)}
@@ -808,21 +808,21 @@ window.VidyutApp = (function () {
 
       <div class="grid-2 mb-16">
         <div class="card blue">
-          <div class="card-kicker">Sacred &amp; Caution Solar Clock</div>
+          <div class="card-kicker">Daily Power Windows</div>
           <table class="data-table">
-            <tr><th>Window</th><th>Local Time</th><th>Purpose</th></tr>
-            <tr><td><strong>Brahma Muhurta</strong></td><td class="mono">${esc(d.brahma_muhurta)}</td><td>Reflection, study, meditation</td></tr>
-            <tr><td><strong>Sunrise / Sunset</strong></td><td class="mono">${esc(d.sunrise)} / ${esc(d.sunset)}</td><td>Daylight span</td></tr>
-            <tr><td><strong>Abhijit Muhurta</strong></td><td class="mono">${esc(d.abhijit_muhurta)}</td><td>Peak launches &amp; outreach</td></tr>
-            <tr><td><strong>Rahu Kalam</strong></td><td class="mono">${esc(d.rahu_kalam)}</td><td>Avoid risky contracts</td></tr>
-            <tr><td><strong>Gulika Kalam</strong></td><td class="mono">${esc(d.gulika_kalam)}</td><td>Routine repeating tasks</td></tr>
-            <tr><td><strong>Yamaganda</strong></td><td class="mono">${esc(d.yamaganda)}</td><td>Reflective pause window</td></tr>
+            <tr><th>Window</th><th>Local Time</th><th>Best Use</th></tr>
+            <tr><td><strong>Dawn Focus Slot</strong></td><td class="mono">${esc(d.brahma_muhurta)}</td><td>Reflection, deep study, planning</td></tr>
+            <tr><td><strong>Light Span</strong></td><td class="mono">${esc(d.sunrise)} / ${esc(d.sunset)}</td><td>Daylight cycle</td></tr>
+            <tr><td><strong>Apex Spark Slot</strong></td><td class="mono">${esc(d.abhijit_muhurta)}</td><td>Peak launches &amp; bold outreach</td></tr>
+            <tr><td><strong>Static Drift Slot</strong></td><td class="mono">${esc(d.rahu_kalam)}</td><td>Avoid risky deals &amp; sudden bets</td></tr>
+            <tr><td><strong>Routine Flow Slot</strong></td><td class="mono">${esc(d.gulika_kalam)}</td><td>Maintenance &amp; repeating work</td></tr>
+            <tr><td><strong>Slow Check Slot</strong></td><td class="mono">${esc(d.yamaganda)}</td><td>Review &amp; double-check details</td></tr>
           </table>
         </div>
 
         <div class="card yellow">
-          <div class="card-kicker">Transparent Score Breakdown (Base 60 &rarr; ${d.score})</div>
-          <p class="sub mb-16"><strong>Panchanga:</strong> ${esc(d.panchanga.tithi)} &middot; ${esc(d.panchanga.nakshatra)} &middot; ${esc(d.panchanga.yoga)} Yoga &middot; ${esc(d.panchanga.karana)} Karana</p>
+          <div class="card-kicker">Vidyut Charge Breakdown (Base 60 &rarr; ${d.score})</div>
+          <p class="sub mb-16"><strong>5-Beat Sky Pulse:</strong> ${esc(d.panchanga.tithi)} &middot; ${esc(d.panchanga.nakshatra)} &middot; ${esc(d.panchanga.yoga)} Sync &middot; ${esc(d.panchanga.karana)} Gate</p>
           ${breakdownRows.map(([k, val]) => {
             const pct = Math.min(100, Math.abs(val) * 7);
             const col = val >= 0 ? "var(--green)" : "var(--red)";
@@ -832,21 +832,21 @@ window.VidyutApp = (function () {
               <span class="mono" style="width:44px; text-align:right; color:${col};">${val >= 0 ? "+" : ""}${val}</span>
             </div>`;
           }).join("")}
-          <p class="sub" style="margin-top:8px;"><strong>Tarabala:</strong> ${esc(d.tarabala)} &middot; <strong>Chandrabala:</strong> H${d.chandrabala_house} (${esc(d.chandrabala_status)}) &middot; <strong>SAV:</strong> ${d.sav_bindus} bindus</p>
+          <p class="sub" style="margin-top:8px;"><strong>Star Beat:</strong> ${esc(d.tarabala)} &middot; <strong>Mind Sync:</strong> Sector ${d.chandrabala_house} (${esc(d.chandrabala_status)}) &middot; <strong>Zone Battery:</strong> ${d.sav_bindus} pts</p>
         </div>
       </div>
 
       <div class="grid-2 mb-16">
         <div class="card green">
-          <div class="card-kicker">Today's Green-Light Actions</div>
+          <div class="card-kicker">Today's Peak-Voltage Moves</div>
           <ul style="margin-left:18px; font-size:13.5px;">${d.dos.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>Steady execution of scheduled work.</li>"}</ul>
-          <p class="sub" style="margin-top:10px;"><strong>Inner Planet Transits:</strong> ${esc((d.inner_hits || []).join(" | ") || "Quiet sky today")}</p>
+          <p class="sub" style="margin-top:10px;"><strong>Short-Range Orbit Hits:</strong> ${esc((d.inner_hits || []).join(" | ") || "Quiet sky today")}</p>
         </div>
 
         <div class="card red">
-          <div class="card-kicker">BaZi Day Pillar &amp; Watch-Outs</div>
-          <p style="font-size:14px; font-weight:700; margin-bottom:6px;">${esc(d.bazi_day_pillar)} (${esc(d.bazi_ten_god)}) &middot; Officer: ${esc(d.day_officer)}</p>
-          <p class="sub" style="margin-bottom:8px;"><strong>Elemental Tags:</strong> ${esc((d.bazi_tags || []).join(", ") || "Balanced elemental flow")}</p>
+          <div class="card-kicker">Element Stamp &amp; Watch-Outs</div>
+          <p style="font-size:14px; font-weight:700; margin-bottom:6px;">${esc(d.bazi_day_pillar)} (${esc(d.bazi_ten_god)}) &middot; Climate: ${esc(d.day_officer)}</p>
+          <p class="sub" style="margin-bottom:8px;"><strong>Element Signals:</strong> ${esc((d.bazi_tags || []).join(", ") || "Balanced elemental flow")}</p>
           <ul style="margin-left:18px; font-size:13.5px;">${d.watch_outs.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No major friction warnings today.</li>"}</ul>
         </div>
       </div>
@@ -854,14 +854,14 @@ window.VidyutApp = (function () {
       <div class="card">
         <div class="card-head">
           <div>
-            <div class="card-kicker">Daytime Planetary Hours</div>
-            <h3>12 Vedic Horas (${esc(d.sunrise)} &rarr; ${esc(d.sunset)})</h3>
+            <div class="card-kicker">Daytime Energy Shifts</div>
+            <h3>12 Hourly Currents (${esc(d.sunrise)} &rarr; ${esc(d.sunset)})</h3>
           </div>
-          <button class="btn sm blue" onclick="VidyutApp.askQuick('Analyze my Best Muhurta, Horas, and cautions for ${esc(d.date)}')">Ask AI About Today</button>
+          <button class="btn sm blue" onclick="VidyutApp.askQuick('Analyze my Apex Spark, Hourly Currents, and cautions for ${esc(d.date)}')">Ask Copilot About Today</button>
         </div>
         <div class="grid-4">
           ${(d.horas || []).map((hr, idx) => `<div class="heat-cell ${idx % 2 === 0 ? 'heat-hi' : ''}">
-            <div class="sub">Hora #${idx + 1}</div>
+            <div class="sub">Current #${idx + 1}</div>
             <strong>${esc(hr.planet)}</strong>
             <div class="mono sub">${esc(hr.window)}</div>
           </div>`).join("")}
@@ -886,13 +886,13 @@ window.VidyutApp = (function () {
     root.innerHTML = `
       <div class="grid-2 mb-16">
         <div class="card green">
-          <div class="card-kicker">7-Day Window (${esc(w.start_date)} to ${esc(w.end_date)})</div>
-          <h2>Best Day: ${esc(w.best_day.weekday)} (${w.best_day.score}/100)</h2>
+          <div class="card-kicker">7-Day Wave (${esc(w.start_date)} to ${esc(w.end_date)})</div>
+          <h2>Peak Day: ${esc(w.best_day.weekday)} (${w.best_day.score}/100)</h2>
           <p class="sub">${esc(w.best_day.date)} &middot; ${esc(w.best_day.reason)}</p>
         </div>
         <div class="card purple">
           <div class="card-kicker">Weekly Avg ${w.avg_score}/100</div>
-          <h2>Low-Key / Rest Day: ${esc(w.rest_day.weekday)} (${w.rest_day.score}/100)</h2>
+          <h2>Recharge Day: ${esc(w.rest_day.weekday)} (${w.rest_day.score}/100)</h2>
           <p class="sub">${esc(w.rest_day.date)} &middot; ${esc(w.rest_day.reason)}</p>
         </div>
       </div>
@@ -901,14 +901,14 @@ window.VidyutApp = (function () {
         <div class="card-head">
           <div>
             <div class="card-kicker">Interactive Wave &amp; Daily Cards &mdash; Click Any Day To Inspect</div>
-            <h3>7-Day Cosmic Energy Trajectory</h3>
+            <h3>7-Day Vidyut Charge Wave</h3>
           </div>
         </div>
         <div class="svg-stage mb-16">${VidyutSVG.renderWeeklyWaveSvg(w.days, STATE.selectedWeekDayIdx)}</div>
         <div class="grid-7">
           ${w.days.map((day, idx) => {
             const active = idx === STATE.selectedWeekDayIdx;
-            const vibeWord = day.score >= 74 ? "Green Light" : (day.score >= 54 ? "Steady Flow" : "Rest & Reflect");
+            const vibeWord = day.score >= 74 ? "Peak Charge" : (day.score >= 54 ? "Steady Current" : "Recharge Mode");
             return `<div class="card ${active ? 'yellow' : ''} card-hover" style="padding:11px; cursor:pointer;" onclick="VidyutApp.inspectDay(${idx})">
               <div style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                 <strong>${esc(day.weekday.slice(0, 3))}</strong>
@@ -916,7 +916,7 @@ window.VidyutApp = (function () {
               </div>
               <div style="font-size:11px; font-weight:800; color:var(--muted); margin-top:2px;">${vibeWord}</div>
               <div class="mono sub" style="margin:3px 0;">${esc(day.date)}</div>
-              <p style="font-size:12px;"><strong>${esc(day.moon_sign)}</strong> (H${day.moon_house_lagna})<br>${esc(day.panchanga.nakshatra)}<br>${esc(day.tarabala.split(" ")[0])} Tara<br>${esc(day.bazi_day_pillar)}</p>
+              <p style="font-size:12px;"><strong>${esc(day.moon_sign)}</strong> (Sector ${day.moon_house_lagna})<br>${esc(day.panchanga.nakshatra)}<br>${esc(day.tarabala.split(" (")[0])}<br>${esc(day.bazi_day_pillar)}</p>
             </div>`;
           }).join("")}
         </div>
@@ -926,22 +926,22 @@ window.VidyutApp = (function () {
         <div class="card-head">
           <div>
             <div class="card-kicker">Selected Day Inspector</div>
-            <h3>${esc(selDay.weekday)} ${esc(selDay.date)} &mdash; Score ${selDay.score}/100</h3>
+            <h3>${esc(selDay.weekday)} ${esc(selDay.date)} &mdash; Charge ${selDay.score}/100</h3>
           </div>
-          <button class="btn sm" onclick="VidyutApp.setDate('${esc(selDay.date)}'); VidyutApp.go('today');">Open in Today View &rarr;</button>
+          <button class="btn sm" onclick="VidyutApp.setDate('${esc(selDay.date)}'); VidyutApp.go('today');">Open in Daily Voltage &rarr;</button>
         </div>
         <div class="grid-3">
-          <div><strong>Panchanga &amp; Moon</strong><p class="sub">${esc(selDay.panchanga.tithi)} &middot; ${esc(selDay.panchanga.nakshatra)}<br>Tarabala: ${esc(selDay.tarabala)}<br>SAV: ${selDay.sav_bindus} bindus</p></div>
-          <div><strong>Muhurta Windows</strong><p class="sub">Abhijit: <span class="mono">${esc(selDay.abhijit_muhurta)}</span><br>Rahu: <span class="mono">${esc(selDay.rahu_kalam)}</span><br>BaZi: ${esc(selDay.bazi_day_pillar)} (${esc(selDay.day_officer)})</p></div>
-          <div><strong>Action &amp; Caution</strong><p class="sub">${esc((selDay.dos || [])[0] || "Steady work")}<br>${esc((selDay.watch_outs || [])[0] || "Balanced transits")}</p></div>
+          <div><strong>Sky Pulse &amp; Moon</strong><p class="sub">${esc(selDay.panchanga.tithi)} &middot; ${esc(selDay.panchanga.nakshatra)}<br>Star Beat: ${esc(selDay.tarabala)}<br>Zone Battery: ${selDay.sav_bindus} pts</p></div>
+          <div><strong>Power Windows</strong><p class="sub">Apex Spark: <span class="mono">${esc(selDay.abhijit_muhurta)}</span><br>Static Drift: <span class="mono">${esc(selDay.rahu_kalam)}</span><br>Element: ${esc(selDay.bazi_day_pillar)} (${esc(selDay.day_officer)})</p></div>
+          <div><strong>Action &amp; Caution</strong><p class="sub">${esc((selDay.dos || [])[0] || "Steady work")}<br>${esc((selDay.watch_outs || [])[0] || "Balanced currents")}</p></div>
         </div>
       </div>
 
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">${esc(m.month_label)} &middot; Full-Month Cosmic Heatmap &middot; Avg ${m.avg_score}/100</div>
-            <h3>Click Any Calendar Date To Recalculate Daily Horizon</h3>
+            <div class="card-kicker">${esc(m.month_label)} &middot; Full-Month Charge Heatmap &middot; Avg ${m.avg_score}/100</div>
+            <h3>Click Any Calendar Date To Recalculate Daily Voltage</h3>
           </div>
         </div>
         <div class="cal-heatmap-head">
@@ -953,23 +953,23 @@ window.VidyutApp = (function () {
       <div class="grid-2">
         <div class="card yellow">
           <div class="card-kicker">${esc(m.month_label)} · Monthly Avg ${m.avg_score}/100</div>
-          <h3 class="mb-16">Monthly Lunations &amp; Eclipse Radar</h3>
+          <h3 class="mb-16">Moon Peaks &amp; Eclipse Radar</h3>
           ${m.lunations.map((l) => `<div style="margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px dashed var(--dot);">
             <strong>${esc(l.kind)}</strong> (<span class="mono">${esc(l.datetime)}</span>)
             ${l.eclipse_window ? '<span class="pill red">ECLIPSE WINDOW</span>' : ''}
-            <div class="sub">Sidereal: ${esc(l.sidereal)} (Natal H${l.sidereal_house}) &middot; Tropical: ${esc(l.tropical)} (WS H${l.ws_house})</div>
-          </div>`).join("") || '<p class="sub">No primary lunations inside window.</p>'}
+            <div class="sub">Star Sky: ${esc(l.sidereal)} (Core Sector ${l.sidereal_house}) &middot; Solar Grid: ${esc(l.tropical)} (Sector ${l.ws_house})</div>
+          </div>`).join("") || '<p class="sub">No primary moon peaks inside window.</p>'}
         </div>
 
         <div class="card">
           <div class="card-kicker">Macro Shifts Inside ${esc(m.month_label)}</div>
-          <p style="font-size:13.5px;"><strong>BaZi Solar Month:</strong> ${esc(m.bazi_month_pillar)}</p>
-          <p class="sub" style="margin:4px 0 8px;"><strong>Solar Term (<em>Jie</em>) Shift:</strong> ${esc(m.jie_transition || "Continuous inside single Jie month")}</p>
-          <p style="font-size:13.5px;"><strong>Vimshottari Transition:</strong><br>
+          <p style="font-size:13.5px;"><strong>Month Element Stamp:</strong> ${esc(m.bazi_month_pillar)}</p>
+          <p class="sub" style="margin:4px 0 8px;"><strong>Season-Line Shift:</strong> ${esc(m.jie_transition || "Continuous inside single month wave")}</p>
+          <p style="font-size:13.5px;"><strong>Chapter Handoff:</strong><br>
           ${esc(m.vimshottari_start.md)}-${esc(m.vimshottari_start.ad)}-${esc(m.vimshottari_start.pd)} &rarr; ${esc(m.vimshottari_end.md)}-${esc(m.vimshottari_end.ad)}-${esc(m.vimshottari_end.pd)}</p>
-          <p style="font-size:13.5px; margin-top:8px;"><strong>Hellenistic ZR Spirit:</strong> ${esc(m.hellenistic.zr_spirit.l1)} / ${esc(m.hellenistic.zr_spirit.l2)} (${esc(m.hellenistic.zr_spirit.l2_range)})</p>
+          <p style="font-size:13.5px; margin-top:8px;"><strong>Drive Tide:</strong> ${esc(m.hellenistic.zr_spirit.l1)} / ${esc(m.hellenistic.zr_spirit.l2)} (${esc(m.hellenistic.zr_spirit.l2_range)})</p>
           <hr style="border:none; border-top:1.5px dashed var(--dot); margin:10px 0;">
-          <p class="sub"><strong>Planetary Sign Ingresses:</strong> ${esc((m.ingresses || []).join(" | ") || "No major sidereal ingresses")}</p>
+          <p class="sub"><strong>Sign Transitions:</strong> ${esc((m.ingresses || []).join(" | ") || "No major planet sign changes")}</p>
         </div>
       </div>
     `;
@@ -982,9 +982,9 @@ window.VidyutApp = (function () {
     root.innerHTML = `
       <div class="hero-banner">
         <div>
-          <div class="card-kicker">Annual Almanac &amp; Solar Return</div>
+          <div class="card-kicker">Annual Orbit &amp; Solar Reset</div>
           <h1 style="font-size:28px;">Year ${y.year} Master Clocks</h1>
-          <p class="sub">Sidereal <em>Varshapravesh</em>: <span class="mono">${esc(y.solar_return_dt)}</span> &middot; Varsha Lagna <strong>${esc(y.varsha_lagna)}</strong> &middot; Muntha <strong>${esc(y.muntha)}</strong></p>
+          <p class="sub">Annual Solar Reset: <span class="mono">${esc(y.solar_return_dt)}</span> &middot; Year Anchor <strong>${esc(y.varsha_lagna)}</strong> &middot; Focus Zone <strong>${esc(y.muntha)}</strong></p>
         </div>
         <div style="display:flex; gap:8px; align-items:center;">
           <button class="btn" onclick="VidyutApp.stepYear(-1)">&larr; ${y.year - 1}</button>
@@ -996,33 +996,33 @@ window.VidyutApp = (function () {
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">12-Month Mid-Month Cosmic Score Trajectory</div>
-            <h3>${y.year} Energy Curve</h3>
+            <div class="card-kicker">12-Month Vidyut Charge Curve</div>
+            <h3>${y.year} Energy Wave</h3>
           </div>
-          <button class="btn sm blue" onclick="VidyutApp.askQuick('Give me a deep yearly forecast for ${y.year} including career, Saturn/Jupiter transits, and Lal Kitab')">Ask AI About ${y.year}</button>
+          <button class="btn sm blue" onclick="VidyutApp.askQuick('Give me a deep yearly forecast for ${y.year} including career, slow transits, and my Annual Orbit Shift')">Ask Copilot About ${y.year}</button>
         </div>
         <div class="svg-stage">${VidyutSVG.renderEnergyWaveSvg(y.monthly_curve, null)}</div>
       </div>
 
       <div class="grid-3 mb-16">
         <div class="card purple">
-          <div class="card-kicker">Hellenistic Age ${y.hellenistic_bday.completed_age}</div>
-          <h3>Profection H${y.hellenistic_bday.profection_house} (${esc(y.hellenistic_bday.profection_sign)})</h3>
-          <p class="sub">Lord of Year: <strong>${esc(y.hellenistic_bday.lord_of_year)}</strong><br>
-          ZR Spirit: ${esc(y.hellenistic_bday.zr_spirit?.l1 || "?")} / ${esc(y.hellenistic_bday.zr_spirit?.l2 || "?")}<br>
-          Ashtottari Mid-Year: <strong>${esc(y.ashtottari_mid.md)}</strong></p>
+          <div class="card-kicker">Annual Spotlight · Age ${y.hellenistic_bday.completed_age}</div>
+          <h3>Spotlight Sector ${y.hellenistic_bday.profection_house} (${esc(y.hellenistic_bday.profection_sign)})</h3>
+          <p class="sub">Year Guide: <strong>${esc(y.hellenistic_bday.lord_of_year)}</strong><br>
+          Drive Tide: ${esc(y.hellenistic_bday.zr_spirit?.l1 || "?")} / ${esc(y.hellenistic_bday.zr_spirit?.l2 || "?")}<br>
+          Alt Chapter Clock: <strong>${esc(y.ashtottari_mid.md)}</strong></p>
         </div>
 
         <div class="card green">
-          <div class="card-kicker">Chinese BaZi (Lichun ${esc(y.bazi.lichun)})</div>
+          <div class="card-kicker">Annual Element Cycle (Reset ${esc(y.bazi.lichun)})</div>
           <h3>${esc(y.bazi.annual_pillar)}</h3>
           <p class="sub">${esc(y.bazi.ten_god)} &middot; ${esc(y.bazi.nayin)}<br>
-          Active Da Yun: <strong>${esc(y.bazi.da_yun)}</strong><br>
-          Interactions: ${esc((y.bazi.alerts || []).join("; ") || "Steady elemental cycle")}</p>
+          Active 10-Year Wind: <strong>${esc(y.bazi.da_yun)}</strong><br>
+          Signals: ${esc((y.bazi.alerts || []).join("; ") || "Steady elemental flow")}</p>
         </div>
 
         <div class="card blue">
-          <div class="card-kicker">Slow Transit &amp; Dasha Shifts</div>
+          <div class="card-kicker">Slow Orbit Shifts &amp; Chapters</div>
           <p style="font-size:13px;"><strong>Saturn:</strong> ${esc(y.slow_transits.saturn)}<br>
           <strong>Jupiter:</strong> ${esc(y.slow_transits.jupiter)}<br>
           <strong>Jan:</strong> ${esc(y.vimshottari.jan.md)}-${esc(y.vimshottari.jan.ad)}-${esc(y.vimshottari.jan.pd)}<br>
@@ -1032,12 +1032,12 @@ window.VidyutApp = (function () {
       </div>
 
       <div class="card yellow">
-        <div class="card-kicker">Lal Kitab Varshaphal (Running Age ${lk.running_age})</div>
-        <h3 class="mb-16">Annual Shifted Planetary Houses</h3>
-        <p class="sub mb-16">Active Pakka Ghar: <strong>${esc((lk.pakka_active || []).join(", ") || "None")}</strong> &middot; Exalted Varshaphal: <strong>${esc((lk.uchcha_active || []).join(", ") || "None")}</strong></p>
+        <div class="card-kicker">Annual Orbit Shift (Running Age ${lk.running_age})</div>
+        <h3 class="mb-16">Shifted Planet Sectors For This Year</h3>
+        <p class="sub mb-16">Power House Planets: <strong>${esc((lk.pakka_active || []).join(", ") || "None")}</strong> &middot; Peak Boost Planets: <strong>${esc((lk.uchcha_active || []).join(", ") || "None")}</strong></p>
         <div class="grid-4">
           ${Object.entries(lk.houses || {}).map(([pl, hh]) => `<div class="heat-cell ${(lk.pakka_active || []).includes(pl) ? 'heat-hi' : ''}">
-            <strong>${esc(pl)}</strong> &rarr; <span class="mono">Varsha H${hh}</span>
+            <strong>${esc(pl)}</strong> &rarr; <span class="mono">Sector ${hh}</span>
           </div>`).join("")}
         </div>
       </div>
@@ -1060,17 +1060,17 @@ window.VidyutApp = (function () {
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">Click Any House (H1–H12) To Inspect Planetary Degrees</div>
-            <h3>Vedic Parashari ${STATE.varga} Chart (Lahiri ${esc(pa.ayanamsa)})</h3>
+            <div class="card-kicker">Click Any Sector (S1–S12) To Inspect Planet Coordinates</div>
+            <h3>Sky Sector Grid (${isD9 ? "Deep Inner Layer · D9" : "Core Star Sky · D1"} &middot; Shift ${esc(pa.ayanamsa)})</h3>
           </div>
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <div class="seg-tabs">
-              <button class="seg-tab ${STATE.vedicStyle === 'north' ? 'active' : ''}" onclick="VidyutApp.setVedicStyle('north')">North Diamond</button>
-              <button class="seg-tab ${STATE.vedicStyle === 'south' ? 'active' : ''}" onclick="VidyutApp.setVedicStyle('south')">South Square</button>
+              <button class="seg-tab ${STATE.vedicStyle === 'north' ? 'active' : ''}" onclick="VidyutApp.setVedicStyle('north')">Diamond View</button>
+              <button class="seg-tab ${STATE.vedicStyle === 'south' ? 'active' : ''}" onclick="VidyutApp.setVedicStyle('south')">Square Grid</button>
             </div>
             <div class="seg-tabs">
-              <button class="seg-tab ${STATE.varga === 'D1' ? 'active' : ''}" onclick="VidyutApp.setVarga('D1')">D1 Rashi</button>
-              <button class="seg-tab ${STATE.varga === 'D9' ? 'active' : ''}" onclick="VidyutApp.setVarga('D9')">D9 Navamsha</button>
+              <button class="seg-tab ${STATE.varga === 'D1' ? 'active' : ''}" onclick="VidyutApp.setVarga('D1')">Core Sky (D1)</button>
+              <button class="seg-tab ${STATE.varga === 'D9' ? 'active' : ''}" onclick="VidyutApp.setVarga('D9')">Deep Layer (D9)</button>
             </div>
           </div>
         </div>
@@ -1082,18 +1082,18 @@ window.VidyutApp = (function () {
           </div>
           <div>
             <div class="card blue mb-16" style="box-shadow:none;">
-              <div class="card-kicker">House ${selH} Inspector · ${SIGN_NAMES[signInSelH]}</div>
-              <h3>SAV Bindus: ${pa.sav_by_house[selH]}</h3>
+              <div class="card-kicker">Sector ${selH} Inspector · ${SIGN_NAMES[signInSelH]}</div>
+              <h3>Zone Battery: ${pa.sav_by_house[selH]} pts</h3>
               ${plsInSel.length
-                ? plsInSel.map(([pn, g]) => `<p style="font-size:13px; margin-top:4px;"><strong>${esc(pn)}</strong> <span class="mono">${esc(g.dms)}</span> &middot; ${esc(g.dignity)} &middot; ${esc(g.nakshatra)} P${g.pada}</p>`).join("")
-                : '<p class="sub">No grahas occupy this house in ' + STATE.varga + '.</p>'}
+                ? plsInSel.map(([pn, g]) => `<p style="font-size:13px; margin-top:4px;"><strong>${esc(pn)}</strong> <span class="mono">${esc(g.dms)}</span> &middot; ${esc(g.dignity)} &middot; Star Zone: ${esc(g.nakshatra)} (${g.pada})</p>`).join("")
+                : '<p class="sub">No planets occupy this sector in ' + (isD9 ? 'Deep Layer' : 'Core Sky') + '.</p>'}
             </div>
             <table class="data-table">
-              <tr><th>Graha</th><th>Longitude</th><th>H</th><th>D9</th><th>Dignity</th></tr>
+              <tr><th>Planet</th><th>Position</th><th>Sec</th><th>Inner Sign</th><th>Power State</th></tr>
               ${Object.entries(pa.grahas).map(([k, v]) => `<tr>
                 <td><strong>${esc(k)}</strong>${v.retro && k !== 'Rahu' && k !== 'Ketu' ? ' <span class="pill red" style="padding:1px 5px;">R</span>' : ''}</td>
                 <td class="mono">${esc(v.dms)}</td>
-                <td>H${v.house}</td>
+                <td>S${v.house}</td>
                 <td>${esc(v.d9_sign_name)}</td>
                 <td>${esc(v.dignity)}</td>
               </tr>`).join("")}
@@ -1107,19 +1107,19 @@ window.VidyutApp = (function () {
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">Tropical Whole-Sign &amp; Hermetic Lots</div>
-            <h3>Hellenistic &amp; Western Mandala Wheel (${esc(hell.sect)} Sect)</h3>
+            <div class="card-kicker">Solar-Grid Wheel &amp; Focus Points</div>
+            <h3>Orbit Mandala &amp; Aspect Grid (${esc(hell.sect)} Sky)</h3>
           </div>
-          <span class="pill yellow">Asc ${esc(hell.asc)} · MC ${esc(hell.mc)}</span>
+          <span class="pill yellow">Rise ${esc(hell.asc)} · Peak ${esc(hell.mc)}</span>
         </div>
         <div class="grid-2">
           <div class="svg-stage">${VidyutSVG.renderHellenisticWheel(c)}</div>
           <div>
-            <p class="sub mb-16"><strong>Lot of Fortune:</strong> <span class="mono">${esc(hell.lot_of_fortune.dms)}</span><br>
-            <strong>Lot of Spirit:</strong> <span class="mono">${esc(hell.lot_of_spirit.dms)}</span></p>
+            <p class="sub mb-16"><strong>Flow Point:</strong> <span class="mono">${esc(hell.lot_of_fortune.dms)}</span><br>
+            <strong>Drive Point:</strong> <span class="mono">${esc(hell.lot_of_spirit.dms)}</span></p>
             <table class="data-table mb-16">
-              <tr><th>Aspect (<=4 deg)</th><th>Orb</th></tr>
-              ${(c.western_aspects || []).slice(0, 12).map((a) => `<tr><td><strong>${esc(a.a)}</strong> ${esc(a.aspect)} <strong>${esc(a.b)}</strong></td><td class="mono">${a.orb}°</td></tr>`).join("")}
+              <tr><th>Orbit Link (&lt;= 4&deg;)</th><th>Spread</th></tr>
+              ${(c.western_aspects || []).slice(0, 12).map((a) => `<tr><td><strong>${esc(a.a)}</strong> ${esc(a.aspect)} <strong>${esc(a.b)}</strong></td><td class="mono">${a.orb}&deg;</td></tr>`).join("")}
             </table>
           </div>
         </div>
@@ -1130,20 +1130,20 @@ window.VidyutApp = (function () {
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">88° Solar Design Epoch: ${esc(hd.design_datetime)}</div>
-            <h3>Human Design BodyGraph · ${esc(hd.type)} (${esc(hd.profile)})</h3>
+            <div class="card-kicker">Pre-Birth Baseline Sync: ${esc(hd.design_datetime)}</div>
+            <h3>Circuit Map &middot; ${esc(hd.type)} (${esc(hd.profile)})</h3>
           </div>
           <span class="pill purple">${esc(hd.authority)} · ${esc(hd.definition)}</span>
         </div>
         <div class="grid-2">
           <div class="svg-stage">${VidyutSVG.renderHumanDesignBodyGraph(hd)}</div>
           <div>
-            <p class="sub mb-16"><strong>Strategy:</strong> ${esc(hd.strategy)}<br>
-            <strong>Incarnation Cross:</strong> <span class="mono">${esc(hd.incarnation_cross)}</span><br>
-            <strong>Defined Centers:</strong> ${esc(hd.defined_centers.join(", ") || "None")}<br>
-            <strong>Channels:</strong> ${esc((hd.defined_channels || []).map((x) => `${x.channel} ${x.name}`).join(" | ") || "Reflector")}</p>
+            <p class="sub mb-16"><strong>Action Strategy:</strong> ${esc(hd.strategy)}<br>
+            <strong>Core Life Theme:</strong> <span class="mono">${esc(hd.incarnation_cross)}</span><br>
+            <strong>Active Hubs:</strong> ${esc(hd.defined_centers.join(", ") || "None")}<br>
+            <strong>Active Circuits:</strong> ${esc((hd.defined_channels || []).map((x) => `${x.channel} ${x.name}`).join(" | ") || "Open Receiver")}</p>
             <table class="data-table">
-              <tr><th>Planet</th><th>Design (88° Red)</th><th>Personality (Black)</th></tr>
+              <tr><th>Planet</th><th>Unconscious Wire (Red)</th><th>Conscious Wire (Dark)</th></tr>
               ${Object.keys(hd.personality).map((k) => `<tr>
                 <td><strong>${esc(k)}</strong></td>
                 <td class="mono" style="color:var(--red);">${esc(hd.design[k].label)} (${esc(hd.design[k].name)})</td>
@@ -1159,10 +1159,10 @@ window.VidyutApp = (function () {
       <div class="card mb-16">
         <div class="card-head">
           <div>
-            <div class="card-kicker">True Solar Time: ${esc(bz.tst)} · Da Yun Starts Age ${bz.da_yun_start_age}</div>
-            <h3>Chinese BaZi Four Pillars &amp; 5-Element Architecture</h3>
+            <div class="card-kicker">Solar Time: ${esc(bz.tst)} · 10-Year Wind Starts Age ${bz.da_yun_start_age}</div>
+            <h3>4-Pillar Elements &amp; 5-Element Balance</h3>
           </div>
-          <span class="pill green">Useful Gods: ${esc(bz.useful_gods.join(", "))}</span>
+          <span class="pill green">Balancing Elements: ${esc(bz.useful_gods.join(", "))}</span>
         </div>
         <div class="grid-4 mb-16">
           ${bz.pillars.slice().reverse().map((pil) => `<div class="card yellow" style="text-align:center; box-shadow:none;">
@@ -1180,9 +1180,9 @@ window.VidyutApp = (function () {
             }).join("")}
           </div>
           <div class="sub">
-            <p><strong>Day Master Strength:</strong> ${bz.dm_strong ? "Strong" : "Weak/Moderate"} (${bz.support_pct}% resource + companion support)</p>
-            <p><strong>Shen Sha Hua Gai:</strong> ${esc((bz.hua_gai_pillars || []).join(", ") || "None")}</p>
-            <p><strong>Kong Wang (Void Branches):</strong> ${esc((bz.kong_wang_branches || []).join(", "))}</p>
+            <p><strong>Core Element Strength:</strong> ${bz.dm_strong ? "Strong" : "Balanced/Moderate"} (${bz.support_pct}% resource + ally support)</p>
+            <p><strong>Creative Solitude Sparks:</strong> ${esc((bz.hua_gai_pillars || []).join(", ") || "None")}</p>
+            <p><strong>Quiet Void Zones:</strong> ${esc((bz.kong_wang_branches || []).join(", "))}</p>
           </div>
         </div>
       </div>
@@ -1191,41 +1191,41 @@ window.VidyutApp = (function () {
     const savHtml = `
       <div class="grid-2">
         <div class="card">
-          <div class="card-kicker">Sarvashtakavarga Heatmap (Total = ${pa.sav_sum})</div>
-          <h3 class="mb-16">12-House Strength Matrix</h3>
+          <div class="card-kicker">12-Zone Battery Strength (Total = ${pa.sav_sum} pts)</div>
+          <h3 class="mb-16">Sector Battery Matrix</h3>
           <div class="grid-4">
             ${Array.from({ length: 12 }, (_, i) => i + 1).map((hn) => {
               const val = pa.sav_by_house[hn];
               const cls = val >= 30 ? "heat-hi" : (val <= 24 ? "heat-low" : "heat-mid");
-              return `<div class="heat-cell ${cls}"><strong>H${hn}</strong><div class="mono" style="font-size:18px; font-weight:800;">${val}</div></div>`;
+              return `<div class="heat-cell ${cls}"><strong>S${hn}</strong><div class="mono" style="font-size:18px; font-weight:800;">${val}</div></div>`;
             }).join("")}
           </div>
         </div>
 
         <div class="card">
-          <div class="card-kicker">Jaimini, BNN &amp; Supporting Lineages</div>
-          <p class="sub mb-16"><strong>Jaimini:</strong> AK ${esc(pa.jaimini.chara_karakas["Atmakaraka (AK)"].planet)} &middot; AmK ${esc(pa.jaimini.chara_karakas["Amatyakaraka (AmK)"].planet)} &middot; AL ${esc(pa.jaimini.arudha_lagna)} &middot; UL ${esc(pa.jaimini.upapada_lagna)} &middot; Karakamsha ${esc(pa.jaimini.karakamsha)}</p>
-          <p class="sub mb-16"><strong>Weton:</strong> ${esc(c.supporting.javanese_weton)} (Neptu ${c.supporting.neptu} — ${esc(c.supporting.lakuning)})<br>
-          <strong>Tibetan Mewa:</strong> ${esc(c.supporting.tibetan_mewa)} &middot; <strong>Kua ${c.supporting.vietnamese_kua}:</strong> ${esc(c.supporting.favorable_directions.join(", "))}</p>
-          <p class="sub"><strong>BNN Directional Trikonas:</strong><br>${Object.entries(c.bnn.trikonas).map(([k, v]) => `<strong>${esc(k)}:</strong> ${v.map((x) => `${esc(x.planet)}(${esc(x.sign)})`).join(", ") || "Empty"}`).join("<br>")}</p>
+          <div class="card-kicker">Soul Compass, Elemental Trios &amp; Resonance</div>
+          <p class="sub mb-16"><strong>Soul Compass:</strong> Soul Driver ${esc(pa.jaimini.chara_karakas["Atmakaraka (AK)"].planet)} &middot; Career Compass ${esc(pa.jaimini.chara_karakas["Amatyakaraka (AmK)"].planet)} &middot; Public Mirror ${esc(pa.jaimini.arudha_lagna)} &middot; Bond Anchor ${esc(pa.jaimini.upapada_lagna)} &middot; Core Calling ${esc(pa.jaimini.karakamsha)}</p>
+          <p class="sub mb-16"><strong>Birth-Day Tune:</strong> ${esc(c.supporting.javanese_weton)} (Score ${c.supporting.neptu} &mdash; ${esc(c.supporting.lakuning)})<br>
+          <strong>Harmony Number:</strong> ${esc(c.supporting.tibetan_mewa)} &middot; <strong>Power Compass #${c.supporting.vietnamese_kua}:</strong> ${esc(c.supporting.favorable_directions.join(", "))}</p>
+          <p class="sub"><strong>Elemental Trio Links:</strong><br>${Object.entries(c.bnn.trikonas).map(([k, v]) => `<strong>${esc(k)}:</strong> ${v.map((x) => `${esc(x.planet)}(${esc(x.sign)})`).join(", ") || "Empty"}`).join("<br>")}</p>
         </div>
       </div>
     `;
 
     const tabs = [
-      ["all", "All Systems"],
-      ["vedic", "Vedic D1/D9"],
-      ["hellenistic", "Hellenistic Wheel"],
-      ["hd", "Human Design"],
-      ["bazi", "BaZi Pillars"],
-      ["sav", "SAV & Jaimini"],
+      ["all", "All Layers"],
+      ["vedic", "Sky Sector Grid"],
+      ["hellenistic", "Orbit Mandala"],
+      ["hd", "Circuit Map"],
+      ["bazi", "4-Pillar Elements"],
+      ["sav", "Battery & Compass"],
     ];
 
     root.innerHTML = `
       <div class="card-head mb-16">
         <div>
-          <div class="card-kicker">Interactive Celestial Graphics Studio</div>
-          <h1>Multi-System Charts</h1>
+          <div class="card-kicker">Interactive Blueprint Studio</div>
+          <h1>Sky Blueprints</h1>
         </div>
         <div class="seg-tabs">
           ${tabs.map(([id, lbl]) => `<button class="seg-tab ${STATE.chartSub === id ? 'active' : ''}" onclick="VidyutApp.setChartSub('${id}')">${lbl}</button>`).join("")}
@@ -1250,19 +1250,19 @@ window.VidyutApp = (function () {
       const isOpen = STATE.openMdIdx === idx || (STATE.openMdIdx === 0 && actMd);
       return `<div class="dasha-row ${actMd ? 'active-now' : ''} ${isOpen ? 'open' : ''}">
         <div class="dasha-head" onclick="VidyutApp.toggleDasha(${idx})">
-          <span>${esc(md.lord)} Mahadasha ${actMd ? '<span class="pill green" style="margin-left:6px;">ACTIVE NOW</span>' : ''}</span>
+          <span>${esc(md.lord)} Major Arc ${actMd ? '<span class="pill green" style="margin-left:6px;">ACTIVE NOW</span>' : ''}</span>
           <span class="mono sub">${esc(md.start)} &rarr; ${esc(md.end)} (${md.years}y)</span>
         </div>
         <div class="dasha-body">
           <table class="data-table">
-            <tr><th>Antardasha</th><th>Start</th><th>End</th><th>Inspect</th></tr>
+            <tr><th>Sub-Arc</th><th>Start</th><th>End</th><th>Inspect</th></tr>
             ${md.ads.map((ad) => {
               const adNow = isNow(ad.start, ad.end);
               return `<tr style="${adNow ? 'background:var(--pastel-green); font-weight:700;' : ''}">
                 <td><strong>${esc(md.lord)}-${esc(ad.lord)}</strong>${adNow ? ' <span class="pill green" style="padding:1px 6px;">NOW</span>' : ''}</td>
                 <td class="mono">${esc(ad.start || md.start)}</td>
                 <td class="mono">${esc(ad.end || md.end)}</td>
-                <td><button class="btn sm" onclick="VidyutApp.runTimeMachine('${esc(ad.start || md.start)}')">Time Machine</button></td>
+                <td><button class="btn sm" onclick="VidyutApp.runTimeMachine('${esc(ad.start || md.start)}')">Epoch Scanner</button></td>
               </tr>`;
             }).join("")}
           </table>
@@ -1273,22 +1273,22 @@ window.VidyutApp = (function () {
     const kpHtml = `
       <div class="grid-2 mb-16">
         <div class="card">
-          <div class="card-kicker">KP Ayanamsa ${esc(kp.ayanamsa)}</div>
-          <h3 class="mb-16">12 Placidus Cusp Sub-Lords</h3>
+          <div class="card-kicker">Precision Grid Offset ${esc(kp.ayanamsa)}</div>
+          <h3 class="mb-16">12 Sector Boundary Triggers</h3>
           <table class="data-table">
-            <tr><th>Cusp</th><th>Degree</th><th>Sign / Star / Sub</th></tr>
-            ${kp.cusps.map((cu) => `<tr><td><strong>Cusp ${cu.cusp}</strong></td><td class="mono">${esc(cu.dms)}</td><td>${esc(cu.sign_lord)} / ${esc(cu.star_lord)} / <strong>${esc(cu.sub_lord)}</strong></td></tr>`).join("")}
+            <tr><th>Sector</th><th>Position</th><th>Zone / Star / Final Trigger</th></tr>
+            ${kp.cusps.map((cu) => `<tr><td><strong>Sector ${cu.cusp}</strong></td><td class="mono">${esc(cu.dms)}</td><td>${esc(cu.sign_lord)} / ${esc(cu.star_lord)} / <strong>${esc(cu.sub_lord)}</strong></td></tr>`).join("")}
           </table>
         </div>
         <div class="card">
-          <div class="card-kicker">4-Level KP Planetary Significators</div>
-          <h3 class="mb-16">Occupants &amp; Lordships</h3>
+          <div class="card-kicker">4-Layer Precision Planet Links</div>
+          <h3 class="mb-16">Primary Active Sectors</h3>
           <table class="data-table">
-            <tr><th>Planet</th><th>H</th><th>L1-L4 Significators</th><th>Sub</th></tr>
+            <tr><th>Planet</th><th>Sec</th><th>Active Sector Links</th><th>Trigger</th></tr>
             ${Object.entries(kp.planets).map(([p, pd]) => {
               const sig = (kp.significators || {})[p] || {};
               const houses = [...new Set([...(sig.L1_star_occupant || []), ...(sig.L2_occupant || []), ...(sig.L3_star_lordship || []), ...(sig.L4_lordship || [])])].sort((a, b) => a - b);
-              return `<tr><td><strong>${esc(p)}</strong></td><td>H${pd.house}</td><td class="mono">${houses.map((x) => `H${x}`).join(", ")}</td><td><strong>${esc(pd.sub_lord)}</strong></td></tr>`;
+              return `<tr><td><strong>${esc(p)}</strong></td><td>S${pd.house}</td><td class="mono">${houses.map((x) => `S${x}`).join(", ")}</td><td><strong>${esc(pd.sub_lord)}</strong></td></tr>`;
             }).join("")}
           </table>
         </div>
@@ -1297,8 +1297,8 @@ window.VidyutApp = (function () {
 
     const dyHtml = `
       <div class="card mb-16">
-        <div class="card-kicker">BaZi 10-Year Pillars (Starts Age ${bz.da_yun_start_age} on ${esc(bz.da_yun_onset)})</div>
-        <h3 class="mb-16">90-Year Da Yun Lifecycle</h3>
+        <div class="card-kicker">10-Year Element Cycles (Starts Age ${bz.da_yun_start_age} on ${esc(bz.da_yun_onset)})</div>
+        <h3 class="mb-16">90-Year Wind Roadmap</h3>
         <div class="grid-3">
           ${bz.da_yun.map((dy) => `<div class="card ${STATE.refDate.slice(0, 4) >= dy.years.split('-')[0] && STATE.refDate.slice(0, 4) <= dy.years.split('-')[1] ? 'yellow' : ''}" style="box-shadow:none;">
             <div class="sub">Age ${dy.age_start}+ &middot; <span class="mono">${esc(dy.years)}</span></div>
@@ -1311,16 +1311,16 @@ window.VidyutApp = (function () {
 
     const zrHtml = `
       <div class="card">
-        <div class="card-kicker">Hellenistic Time-Lords</div>
-        <h3 class="mb-16">Zodiacal Releasing from Spirit (Action &amp; Career)</h3>
+        <div class="card-kicker">Orbit Action &amp; Career Momentum</div>
+        <h3 class="mb-16">Drive Momentum Tides (Major &amp; Sub Waves)</h3>
         ${hell.zr_spirit.slice(0, 6).map((l1) => `<div class="dasha-row ${isNow(l1.start, l1.end) ? 'active-now' : 'open'}">
           <div class="dasha-head">
-            <span>L1 ${esc(l1.sign_name)} (Ruler: ${esc(l1.ruler)})</span>
+            <span>Tide ${esc(l1.sign_name)} (Guide: ${esc(l1.ruler)})</span>
             <span class="mono sub">${esc(l1.start)} &rarr; ${esc(l1.end)} (${l1.years}y)</span>
           </div>
           <div class="dasha-body">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              ${(l1.l2 || []).map((l2) => `<span class="pill ${l2.fortune_peak ? 'green' : (l2.lb ? 'red' : '')}">${esc(l2.sign_name)} (${esc(l2.start.slice(0, 7))})${l2.fortune_peak ? ' ★' : ''}${l2.lb ? ' LB' : ''}</span>`).join("")}
+              ${(l1.l2 || []).map((l2) => `<span class="pill ${l2.fortune_peak ? 'green' : (l2.lb ? 'red' : '')}">${esc(l2.sign_name)} (${esc(l2.start.slice(0, 7))})${l2.fortune_peak ? ' ★ Peak' : ''}${l2.lb ? ' ↻ Pivot' : ''}</span>`).join("")}
             </div>
           </div>
         </div>`).join("")}
@@ -1328,17 +1328,17 @@ window.VidyutApp = (function () {
     `;
 
     const subs = [
-      ["vimshottari", "Vimshottari & Ashtottari"],
-      ["kp", "KP 249-Sub & Significators"],
-      ["dayun", "BaZi Da Yun"],
-      ["zr", "Hellenistic ZR"],
+      ["vimshottari", "Life Chapters"],
+      ["kp", "Precision Triggers"],
+      ["dayun", "10-Year Winds"],
+      ["zr", "Momentum Tides"],
     ];
 
     root.innerHTML = `
       <div class="card-head mb-16">
         <div>
-          <div class="card-kicker">Multi-Tradition Timing Atlas</div>
-          <h1>Dashas, Da Yun &amp; Cycles</h1>
+          <div class="card-kicker">Multi-Layer Timing Atlas</div>
+          <h1>Life Chapters &amp; Winds</h1>
         </div>
         <div class="seg-tabs">
           ${subs.map(([id, lbl]) => `<button class="seg-tab ${STATE.timelineSub === id ? 'active' : ''}" onclick="VidyutApp.setTimelineSub('${id}')">${lbl}</button>`).join("")}
@@ -1366,11 +1366,11 @@ window.VidyutApp = (function () {
 
     root.innerHTML = `
       <div class="card yellow mb-16">
-        <div class="card-kicker">1800–2200 Empirical Date Inspector</div>
-        <h1 class="mb-16">Cosmic Time Machine</h1>
+        <div class="card-kicker">1800–2200 Epoch Date Scanner</div>
+        <h1 class="mb-16">Epoch Scanner</h1>
         <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
           <input id="tm-date-input" type="date" value="${esc(STATE.tmDate)}" style="width:170px;">
-          <button class="btn blue" onclick="VidyutApp.runTimeMachine()">Analyze Exact Moment</button>
+          <button class="btn blue" onclick="VidyutApp.runTimeMachine()">Scan Exact Moment</button>
           ${presets.map(([lbl, dt]) => `<button class="btn sm" onclick="VidyutApp.runTimeMachine('${dt}')">${lbl} (${dt})</button>`).join("")}
         </div>
       </div>
@@ -1378,37 +1378,37 @@ window.VidyutApp = (function () {
       ${tm ? `
         <div class="grid-3 mb-16">
           <div class="card">
-            <div class="card-kicker">Vedic &amp; Lal Kitab (${esc(tm.date)})</div>
+            <div class="card-kicker">Chapter &amp; Orbit Shift (${esc(tm.date)})</div>
             <h3>${esc(tm.vimshottari.md)}-${esc(tm.vimshottari.ad)}-${esc(tm.vimshottari.pd)}</h3>
-            <p class="sub">PD: ${esc(tm.vimshottari.pd_range)}<br>Ashtottari: <strong>${esc(tm.ashtottari.md)}</strong><br>${esc(tm.lal_kitab ? tm.lal_kitab.summary : '')}</p>
+            <p class="sub">Micro-Step: ${esc(tm.vimshottari.pd_range)}<br>Alt Clock: <strong>${esc(tm.ashtottari.md)}</strong><br>${esc(tm.lal_kitab ? tm.lal_kitab.summary : '')}</p>
           </div>
           <div class="card green">
-            <div class="card-kicker">Chinese BaZi Clashes</div>
+            <div class="card-kicker">Element Winds &amp; Echoes</div>
             <h3>${esc(tm.bazi.annual_pillar.zh)} ${esc(tm.bazi.annual_pillar.py)}</h3>
-            <p class="sub">Solar Month: ${esc(tm.bazi.month_pillar.zh)} ${esc(tm.bazi.month_pillar.py)}<br>
-            Da Yun: ${esc(tm.bazi.da_yun ? tm.bazi.da_yun.pillar.py : 'N/A')}<br>
-            <strong>${esc((tm.bazi.interactions || []).join("; ") || "No Branch Clash / Fu Yin")}</strong></p>
+            <p class="sub">Month Element: ${esc(tm.bazi.month_pillar.zh)} ${esc(tm.bazi.month_pillar.py)}<br>
+            10-Year Wind: ${esc(tm.bazi.da_yun ? tm.bazi.da_yun.pillar.py : 'N/A')}<br>
+            <strong>${esc((tm.bazi.interactions || []).join("; ") || "Smooth Elemental Flow")}</strong></p>
           </div>
           <div class="card purple">
-            <div class="card-kicker">Hellenistic Age ${tm.hellenistic.completed_age}</div>
-            <h3>Profection H${tm.hellenistic.profection_house} (${esc(tm.hellenistic.profection_sign)})</h3>
-            <p class="sub">Lord of Year: <strong>${esc(tm.hellenistic.lord_of_year)}</strong><br>
-            ZR Spirit: ${esc(tm.hellenistic.zr_spirit?.l1 || "?")} / ${esc(tm.hellenistic.zr_spirit?.l2 || "?")}<br>
-            ZR Fortune: ${esc(tm.hellenistic.zr_fortune?.l1 || "?")} / ${esc(tm.hellenistic.zr_fortune?.l2 || "?")}</p>
+            <div class="card-kicker">Annual Spotlight &middot; Age ${tm.hellenistic.completed_age}</div>
+            <h3>Sector ${tm.hellenistic.profection_house} (${esc(tm.hellenistic.profection_sign)})</h3>
+            <p class="sub">Year Guide: <strong>${esc(tm.hellenistic.lord_of_year)}</strong><br>
+            Drive Tide: ${esc(tm.hellenistic.zr_spirit?.l1 || "?")} / ${esc(tm.hellenistic.zr_spirit?.l2 || "?")}<br>
+            Flow Tide: ${esc(tm.hellenistic.zr_fortune?.l1 || "?")} / ${esc(tm.hellenistic.zr_fortune?.l2 || "?")}</p>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <div class="card-kicker">Exact Tight Sidereal Transits (&lt;= 3.5°)</div>
-            <ul style="margin-left:18px; font-size:13px;">${tm.sidereal_hits.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No exact conjunct hits within 3.5°.</li>"}</ul>
+            <div class="card-kicker">Tight Star-Sky Alignments (&lt;= 3.5&deg;)</div>
+            <ul style="margin-left:18px; font-size:13px;">${tm.sidereal_hits.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No exact direct alignments within 3.5°.</li>"}</ul>
           </div>
           <div class="card">
-            <div class="card-kicker">Tight Outer Tropical Aspects (&lt;= 2.5°)</div>
-            <ul style="margin-left:18px; font-size:13px;">${tm.tropical_hits.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No outer-planet hits within 2.5°.</li>"}</ul>
+            <div class="card-kicker">Tight Outer Solar-Grid Shifts (&lt;= 2.5&deg;)</div>
+            <ul style="margin-left:18px; font-size:13px;">${tm.tropical_hits.map((x) => `<li>${esc(x)}</li>`).join("") || "<li>No outer-planet shifts within 2.5°.</li>"}</ul>
           </div>
         </div>
-      ` : `<div class="card"><p class="sub">Choose any historical or future date above and click <strong>Analyze Exact Moment</strong> to inspect every clock simultaneously.</p></div>`}
+      ` : `<div class="card"><p class="sub">Pick any past or future date above and click <strong>Scan Exact Moment</strong> to view every active timing layer simultaneously.</p></div>`}
     `;
   }
 
@@ -1417,7 +1417,7 @@ window.VidyutApp = (function () {
       <div class="card-head mb-16">
         <div>
           <div class="card-kicker">Grounded In-Browser AI + Supabase Calibration</div>
-          <h1>Vidyut AI Studio &amp; Reality Calibrator</h1>
+          <h1>Vidyut Copilot Studio &amp; Accuracy Log</h1>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
           <button class="btn sm" onclick="VidyutApp.exportDossier()">Download Dossier (.md)</button>
@@ -1442,25 +1442,25 @@ window.VidyutApp = (function () {
             <span data-webllm-status class="pill">Ready</span>
           </div>
           <div style="padding:8px 14px; border-bottom:1.5px dashed var(--dot); display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn sm yellow" onclick="VidyutApp.askQuick('Give me a deep breakdown of today, this week, and this month.')">Horizons Summary</button>
-            <button class="btn sm" onclick="VidyutApp.askQuick('Analyze my career, wealth (SAV H11, KP, AmK), and BaZi Useful Gods.')">Career &amp; Wealth</button>
-            <button class="btn sm" onclick="VidyutApp.askQuick('Explain my Human Design Type, Authority, and decision wiring.')">Decision Wiring</button>
-            <button class="btn sm" onclick="VidyutApp.askQuick('Give me a complete forecast for 2027 including dashas and Lal Kitab.')">2027 Deep Dive</button>
+            <button class="btn sm yellow" onclick="VidyutApp.askQuick('Give me a complete summary of today, this week, and this month.')">Pulse Summary</button>
+            <button class="btn sm" onclick="VidyutApp.askQuick('Analyze my career, money flow (Sector 11 Battery, Career Compass), and Balancing Elements.')">Career &amp; Money Flow</button>
+            <button class="btn sm" onclick="VidyutApp.askQuick('Explain my Operating Style, Decision Compass, and mind wiring.')">Decision Wiring</button>
+            <button class="btn sm" onclick="VidyutApp.askQuick('Give me a deep forecast for 2027 including Life Chapters and Annual Orbit Shift.')">2027 Deep Dive</button>
           </div>
           <div id="studio-feed" class="chat-feed"></div>
           <form class="chat-compose" onsubmit="VidyutApp.submitChat(event, 'studio')">
-            <input id="studio-input" type="text" placeholder="Ask about today, any year (1800–2200), dashas, Human Design gates, or career..." autocomplete="off">
+            <input id="studio-input" type="text" placeholder="Ask about today, any year (1800–2200), Life Chapters, Circuit Map, or career..." autocomplete="off">
             <button class="btn blue" type="submit">Ask AI</button>
           </form>
         </div>
 
         <div class="card yellow">
-          <div class="card-kicker">Track Empirical Accuracy</div>
-          <h3 class="mb-16">Calibration Feedback Log</h3>
+          <div class="card-kicker">Track Real-World Fit</div>
+          <h3 class="mb-16">Accuracy Calibration Log</h3>
           <form onsubmit="VidyutApp.submitFeedback(event)">
-            <label>Reading / Prediction Topic</label>
-            <input id="fb-topic" placeholder="e.g. Today Timing Score / Career / 2027 Forecast" required>
-            <label>Outcome Accuracy</label>
+            <label>Reading / Topic</label>
+            <input id="fb-topic" placeholder="e.g. Today Charge Score / Career / 2027 Orbit" required>
+            <label>Outcome Fit</label>
             <select id="fb-rating">
               <option value="hit">Hit (Accurate)</option>
               <option value="partial">Partial Match</option>
@@ -1472,7 +1472,7 @@ window.VidyutApp = (function () {
           </form>
           <div id="fb-msg" class="sub" style="margin-top:8px;"></div>
           <hr style="border:none; border-top:1.5px dashed var(--dot); margin:14px 0;">
-          <div class="card-kicker">Recent Logged Feedback</div>
+          <div class="card-kicker">Recent Saved Notes</div>
           ${STATE.feedback.length
             ? STATE.feedback.slice(0, 6).map((f) => `<div style="padding:6px 0; border-bottom:1px dashed var(--dot); font-size:12px;">
                 <strong>${esc(f.topic)}</strong> &mdash; <span class="pill">${esc(f.rating)}</span>

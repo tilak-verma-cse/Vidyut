@@ -266,7 +266,7 @@ def test_http_security_and_routes():
             method="POST",
         ), timeout=5).read())
         assert chat_res["backend_used"] == "vidyut-core-engine"
-        assert "Daily Horizon" in chat_res["reply"]
+        assert "Daily Voltage" in chat_res["reply"]
 
         ctx_res = json.loads(urllib.request.urlopen(urllib.request.Request(
             base + "/api/chat-context",

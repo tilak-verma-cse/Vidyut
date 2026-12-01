@@ -77,78 +77,78 @@ def chart_to_chunks(chart, today_info):
 
     return [
         {
-            "source": "01_Parashari_Core",
+            "source": "Core_Sector_Map",
             "text": (
-                f"Birth: {prof['name']}, {prof['dob']} {prof['time']} (TST {prof['tst']}) at {prof['place']}. "
-                f"Sidereal Lagna: {para['lagna']['dms']} ({para['lagna']['nak']}), Moon Rashi: {para['rashi']['sign_name']} "
-                f"({para['panchanga']['nakshatra']}), Tithi: {para['panchanga']['tithi']}. "
-                f"Yogas: {'; '.join(para['yogas'])}. SAV Sum={para['sav_sum']}, H11={para['sav_by_house'][11]}, "
-                f"H4={para['sav_by_house'][4]}, H7={para['sav_by_house'][7]}. "
-                "Grahas: " + ", ".join(f"{p} H{g['house']} {g['dms']} ({g['dignity']})" for p, g in para["grahas"].items())
+                f"Birth: {prof['name']}, {prof['dob']} {prof['time']} (Solar Time {prof['tst']}) at {prof['place']}. "
+                f"Rising Anchor: {para['lagna']['dms']} ({para['lagna']['nak']}), Core Mind Sign: {para['rashi']['sign_name']} "
+                f"(Star Zone {para['panchanga']['nakshatra']}), Lunar Step: {para['panchanga']['tithi']}. "
+                f"Key Boosters: {'; '.join(para['yogas'])}. 12-Zone Battery Sum={para['sav_sum']}, Sector 11={para['sav_by_house'][11]}, "
+                f"Sector 4={para['sav_by_house'][4]}, Sector 7={para['sav_by_house'][7]}. "
+                "Planets: " + ", ".join(f"{p} Sector {g['house']} {g['dms']} ({g['dignity']})" for p, g in para["grahas"].items())
             ),
         },
         {
-            "source": "01_Parashari_Dashas",
-            "text": "Vimshottari Mahadashas: " + "; ".join(f"{m['lord']} ({m['start']} to {m['end']})" for m in para["vimshottari"]) +
-                    ". Ashtottari Mahadashas: " + "; ".join(f"{a['lord']} ({a['start']} to {a['end']})" for a in para["ashtottari"]),
+            "source": "Life_Chapters_Map",
+            "text": "Major Life Arcs: " + "; ".join(f"{m['lord']} ({m['start']} to {m['end']})" for m in para["vimshottari"]) +
+                    ". Alt Chapter Clock: " + "; ".join(f"{a['lord']} ({a['start']} to {a['end']})" for a in para["ashtottari"]),
         },
         {
-            "source": "02_KP_Paddhati",
+            "source": "Precision_Triggers",
             "text": (
-                f"KP Ruling Planets: Day={kp['ruling_planets']['day_lord']}, Moon={kp['ruling_planets']['moon_sign']}/{kp['ruling_planets']['moon_star']}/{kp['ruling_planets']['moon_sub']}, "
-                f"Lagna={kp['ruling_planets']['lagna_sign']}/{kp['ruling_planets']['lagna_star']}/{kp['ruling_planets']['lagna_sub']}. "
-                f"KP Cusps: H2 Sub={kp['cusps'][1]['sub_lord']}, H4 Sub={kp['cusps'][3]['sub_lord']}, "
-                f"H7 Sub={kp['cusps'][6]['sub_lord']}, H10 Sub={kp['cusps'][9]['sub_lord']}, H11 Sub={kp['cusps'][10]['sub_lord']}."
+                f"Active Day Conductors: Day={kp['ruling_planets']['day_lord']}, Mind={kp['ruling_planets']['moon_sign']}/{kp['ruling_planets']['moon_star']}/{kp['ruling_planets']['moon_sub']}, "
+                f"Anchor={kp['ruling_planets']['lagna_sign']}/{kp['ruling_planets']['lagna_star']}/{kp['ruling_planets']['lagna_sub']}. "
+                f"Sector Boundary Triggers: S2={kp['cusps'][1]['sub_lord']}, S4={kp['cusps'][3]['sub_lord']}, "
+                f"S7={kp['cusps'][6]['sub_lord']}, S10={kp['cusps'][9]['sub_lord']}, S11={kp['cusps'][10]['sub_lord']}."
             ),
         },
         {
-            "source": "03_Jaimini_04_LalKitab_05_Nadi",
+            "source": "Orbit_Shift_And_Compass",
             "text": (
-                f"Jaimini: AK={para['jaimini']['chara_karakas']['Atmakaraka (AK)']['planet']}, "
-                f"AmK={para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, "
-                f"AL={para['jaimini']['arudha_lagna']}, UL={para['jaimini']['upapada_lagna']}, "
-                f"Karakamsha={para['jaimini']['karakamsha']}. "
-                f"Lal Kitab Rinas: {', '.join(lk['rinas']) or 'None'}; {lk['current_varshaphal']['summary']}. "
-                "Nadi Trikonas: " + "; ".join(f"{k}: {', '.join(x['planet']+'('+x['sign']+')' for x in v)}" for k, v in chart["bnn"]["trikonas"].items())
+                f"Soul Compass: Soul Driver={para['jaimini']['chara_karakas']['Atmakaraka (AK)']['planet']}, "
+                f"Career Compass={para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, "
+                f"Public Mirror={para['jaimini']['arudha_lagna']}, Bond Anchor={para['jaimini']['upapada_lagna']}, "
+                f"Core Calling={para['jaimini']['karakamsha']}. "
+                f"Core Life Lessons: {', '.join(lk['rinas']) or 'None'}; {lk['current_varshaphal']['summary']}. "
+                "Elemental Trios: " + "; ".join(f"{k}: {', '.join(x['planet']+'('+x['sign']+')' for x in v)}" for k, v in chart["bnn"]["trikonas"].items())
             ),
         },
         {
-            "source": "20_Chinese_BaZi",
+            "source": "Element_4Pillars",
             "text": (
-                "BaZi Pillars: " + " | ".join(f"{p['name']}: {p['zh']} {p['py']} ({p['ten_god']}, {p['nayin']})" for p in bazi["pillars"]) +
-                f". Day Master: {bazi['day_master']} ({'Strong' if bazi['dm_strong'] else 'Weak'}, support {bazi['support_pct']}%). "
-                f"Elements %: {bazi['elem_pct']}. Useful Gods: {', '.join(bazi['useful_gods'])}. "
-                f"Hua Gai pillars: {bazi['hua_gai_pillars']}. Kong Wang: {bazi['kong_wang_branches']}. "
-                f"Da Yun (starts age {bazi['da_yun_start_age']} on {bazi['da_yun_onset']}): " +
+                "4-Pillar Elements: " + " | ".join(f"{p['name']}: {p['zh']} {p['py']} ({p['ten_god']}, {p['nayin']})" for p in bazi["pillars"]) +
+                f". Core Element: {bazi['day_master']} ({'Strong' if bazi['dm_strong'] else 'Balanced'}, support {bazi['support_pct']}%). "
+                f"Elements %: {bazi['elem_pct']}. Balancing Elements: {', '.join(bazi['useful_gods'])}. "
+                f"Creative Solitude Sparks: {bazi['hua_gai_pillars']}. Quiet Void Zones: {bazi['kong_wang_branches']}. "
+                f"10-Year Winds (starts age {bazi['da_yun_start_age']} on {bazi['da_yun_onset']}): " +
                 "; ".join(f"{d['years']} {d['pillar']['zh']} {d['pillar']['py']} ({d['ten_god']})" for d in bazi["da_yun"][:6])
             ),
         },
         {
-            "source": "11_Hellenistic_Astrology",
+            "source": "Orbit_Mandala_Tides",
             "text": (
-                f"Sect: {hell['sect']}, Tropical Asc: {hell['asc']}, MC: {hell['mc']}. "
-                f"Lot of Fortune: {hell['lot_of_fortune']['dms']}, Lot of Spirit: {hell['lot_of_spirit']['dms']}. "
-                "Whole Sign: " + ", ".join(f"{p} WS H{v['ws_house']} {v['sign_name']}" for p, v in hell["ws_planets"].items()) +
-                ". ZR Spirit L1: " + "; ".join(f"{x['sign_name']} ({x['start']} to {x['end']})" for x in hell["zr_spirit"][:4])
+                f"Sky Mode: {hell['sect']}, Horizon Rise: {hell['asc']}, Peak: {hell['mc']}. "
+                f"Flow Point: {hell['lot_of_fortune']['dms']}, Drive Point: {hell['lot_of_spirit']['dms']}. "
+                "Solar Grid: " + ", ".join(f"{p} Sector {v['ws_house']} {v['sign_name']}" for p, v in hell["ws_planets"].items()) +
+                ". Drive Momentum Tides: " + "; ".join(f"{x['sign_name']} ({x['start']} to {x['end']})" for x in hell["zr_spirit"][:4])
             ),
         },
         {
-            "source": "17_Human_Design",
+            "source": "Circuit_Map_Wiring",
             "text": (
-                f"Human Design Type: {hd['type']}, Strategy: {hd['strategy']}, Authority: {hd['authority']}, "
-                f"Profile: {hd['profile']}, Definition: {hd['definition']}, Design Epoch: {hd['design_datetime']}. "
-                f"Personality Sun: {hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']}), "
-                f"Moon: {hd['personality']['Moon']['label']} ({hd['personality']['Moon']['name']}). "
-                f"Defined Centers: {', '.join(hd['defined_centers'])}. Open Centers: {', '.join(hd['open_centers'])}. "
-                f"Channels: {'; '.join(c['channel']+' '+c['name'] for c in hd['defined_channels'])}."
+                f"Operating Style: {hd['type']}, Action Strategy: {hd['strategy']}, Decision Compass: {hd['authority']}, "
+                f"Archetype: {hd['profile']}, Definition: {hd['definition']}, Baseline Sync: {hd['design_datetime']}. "
+                f"Conscious Sun Code: {hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']}), "
+                f"Moon Code: {hd['personality']['Moon']['label']} ({hd['personality']['Moon']['name']}). "
+                f"Active Hubs: {', '.join(hd['defined_centers'])}. Receptive Hubs: {', '.join(hd['open_centers'])}. "
+                f"Active Circuits: {'; '.join(c['channel']+' '+c['name'] for c in hd['defined_channels'])}."
             ),
         },
         {
-            "source": "Supporting_Best_Combo",
+            "source": "Signal_Blend_Highlights",
             "text": (
-                f"Javanese Weton: {sup['javanese_weton']} (Neptu {sup['neptu']} - {sup['lakuning']}). "
-                f"Tibetan Mewa: {sup['tibetan_mewa']}. Vietnamese Kua: {sup['vietnamese_kua']} ({sup['kua_group']}), "
-                f"Favorable Directions: {', '.join(sup['favorable_directions'])}. "
+                f"Birth-Day Tune: {sup['javanese_weton']} (Score {sup['neptu']} - {sup['lakuning']}). "
+                f"Harmony Number: {sup['tibetan_mewa']}. Power Compass #{sup['vietnamese_kua']} ({sup['kua_group']}), "
+                f"Best Directions: {', '.join(sup['favorable_directions'])}. "
                 + " || ".join(f"{c['title']}: {c['summary']}" for c in combo)
             ),
         },
@@ -187,17 +187,17 @@ def format_date_block(dinfo):
     zf = h.get("zr_fortune", {})
     dy = bz["da_yun"]["pillar"]["py"] if bz.get("da_yun") else "N/A"
     return "\n".join([
-        f"### Live Computed Snapshot for `{dinfo['date']}` (Age {h['completed_age']})",
-        f"- **Vimshottari Dasha:** {v['md']} ({v.get('md_range','')}) -> {v['ad']} ({v.get('ad_range','')}) -> {v['pd']} ({v.get('pd_range','')})",
-        f"- **Ashtottari MD:** {dinfo['ashtottari']['md']} ({dinfo['ashtottari']['range']})",
-        f"- **Chinese BaZi:** Annual `{bz['annual_pillar']['zh']} {bz['annual_pillar']['py']}` ({bz['annual_pillar']['nayin']}) | "
-        f"Solar Month `{bz['month_pillar']['zh']} {bz['month_pillar']['py']}` | Active Da Yun: `{dy}`",
-        f"- **BaZi Natal Interactions:** {'; '.join(bz['interactions']) or 'No direct Branch Clash/Fu Yin'}",
-        f"- **Hellenistic:** Profection H{h['profection_house']} {h['profection_sign']} (Lord: {h['lord_of_year']}) | "
-        f"ZR Spirit: {zs.get('l1','?')}/{zs.get('l2','?')} ({zs.get('l2_range','')}{' [Fortune-Peak]' if zs.get('fortune_peak') else ''}) | "
-        f"ZR Fortune: {zf.get('l1','?')}/{zf.get('l2','?')}",
-        f"- **Tight Sidereal Transit Hits:** {'; '.join(dinfo['sidereal_hits']) or 'None within 3.5°'}",
-        f"- **Tight Tropical Transit Hits:** {'; '.join(dinfo['tropical_hits']) or 'None within 2.5°'}",
+        f"### Live Epoch Snapshot for `{dinfo['date']}` (Age {h['completed_age']})",
+        f"- **Life Chapters:** {v['md']} ({v.get('md_range','')}) -> {v['ad']} ({v.get('ad_range','')}) -> {v['pd']} ({v.get('pd_range','')})",
+        f"- **Alt Chapter Clock:** {dinfo['ashtottari']['md']} ({dinfo['ashtottari']['range']})",
+        f"- **Element Winds:** Annual `{bz['annual_pillar']['zh']} {bz['annual_pillar']['py']}` ({bz['annual_pillar']['nayin']}) | "
+        f"Month `{bz['month_pillar']['zh']} {bz['month_pillar']['py']}` | 10-Year Wind: `{dy}`",
+        f"- **Element Shifts:** {'; '.join(bz['interactions']) or 'Smooth Elemental Flow'}",
+        f"- **Orbit Spotlight:** Sector {h['profection_house']} {h['profection_sign']} (Guide: {h['lord_of_year']}) | "
+        f"Drive Tide: {zs.get('l1','?')}/{zs.get('l2','?')} ({zs.get('l2_range','')}{' [Peak Tide]' if zs.get('fortune_peak') else ''}) | "
+        f"Flow Tide: {zf.get('l1','?')}/{zf.get('l2','?')}",
+        f"- **Star-Sky Alignments:** {'; '.join(dinfo['sidereal_hits']) or 'None within 3.5 deg'}",
+        f"- **Solar-Grid Shifts:** {'; '.join(dinfo['tropical_hits']) or 'None within 2.5 deg'}",
     ])
 
 
@@ -207,21 +207,21 @@ def format_horizons_block(hor):
     m = hor["monthly"]
     y = hor["yearly"]
     return "\n".join([
-        f"### Daily Horizon (`{d['date']}`, {d['weekday']}) — Score: **{d['score']}/100 ({d['vibe']})**",
-        f"- **Moon & Panchanga:** {d['moon_sign']} (Natal H{d['moon_house_lagna']}, {d.get('moon_phase','')}, {d.get('moon_illum_pct',0)}% lit) | {d['panchanga']['tithi']}, {d['panchanga']['nakshatra']} | Tarabala: {d['tarabala']} | Chandrabala: H{d['chandrabala_house']} ({d['chandrabala_status']}) | SAV: {d['sav_bindus']}",
-        f"- **Timing Windows:** Brahma `{d.get('brahma_muhurta','')}` | Abhijit `{d['abhijit_muhurta']}` | Rahu Kalam `{d['rahu_kalam']}` | Gulika `{d.get('gulika_kalam','')}`",
-        f"- **BaZi Day:** `{d['bazi_day_pillar']}` ({d['bazi_ten_god']}) | Day Officer: {d['day_officer']}",
-        f"### Weekly Horizon (`{w['start_date']}` to `{w['end_date']}`) — Avg Score: **{w['avg_score']}/100**",
-        f"- **Best Day:** {w['best_day']['weekday']} `{w['best_day']['date']}` ({w['best_day']['score']}/100 — {w['best_day']['reason']})",
-        f"- **Rest / Low-Key Day:** {w['rest_day']['weekday']} `{w['rest_day']['date']}` ({w['rest_day']['score']}/100 — {w['rest_day']['reason']})",
-        f"### Monthly Horizon (`{m['month_label']}`) — Avg Score: **{m['avg_score']}/100**",
-        f"- **Lunations:** " + ("; ".join(f"{l['kind']} {l['datetime']} in Sidereal {l['sidereal']} (H{l['sidereal_house']}){' [ECLIPSE WINDOW]' if l['eclipse_window'] else ''}" for l in m["lunations"]) or "None"),
-        f"- **BaZi Month:** {m['bazi_month_pillar']}" + (f" | Solar Term: {m['jie_transition']}" if m["jie_transition"] else ""),
-        f"### Yearly Horizon (`{y['year']}`)",
-        f"- **Sidereal Solar Return:** {y['solar_return_dt']} | Varsha Lagna {y['varsha_lagna']} | Muntha {y['muntha']}",
-        f"- **Hellenistic Age {y['hellenistic_bday']['completed_age']}:** Profection H{y['hellenistic_bday']['profection_house']} {y['hellenistic_bday']['profection_sign']} (Lord: {y['hellenistic_bday']['lord_of_year']})",
-        f"- **BaZi Year:** `{y['bazi']['annual_pillar']}` ({y['bazi']['ten_god']}, {y['bazi']['nayin']}) | Da Yun: {y['bazi']['da_yun']} | Alerts: {'; '.join(y['bazi']['alerts']) or 'Steady'}",
-        f"- **Slow Transits:** {y['slow_transits']['saturn']} | {y['slow_transits']['jupiter']}",
+        f"### Daily Voltage (`{d['date']}`, {d['weekday']}) — Charge: **{d['score']}/100 ({d['vibe']})**",
+        f"- **Moon & 5-Beat Pulse:** {d['moon_sign']} (Sector {d['moon_house_lagna']}, {d.get('moon_phase','')}, {d.get('moon_illum_pct',0)}% lit) | {d['panchanga']['tithi']}, {d['panchanga']['nakshatra']} | Star Beat: {d['tarabala']} | Mind Sync: Sector {d['chandrabala_house']} ({d['chandrabala_status']}) | Battery: {d['sav_bindus']} pts",
+        f"- **Power Windows:** Dawn Focus `{d.get('brahma_muhurta','')}` | Apex Spark `{d['abhijit_muhurta']}` | Static Drift `{d['rahu_kalam']}` | Routine Flow `{d.get('gulika_kalam','')}`",
+        f"- **Element Day:** `{d['bazi_day_pillar']}` ({d['bazi_ten_god']}) | Climate: {d['day_officer']}",
+        f"### 7-Day Wave (`{w['start_date']}` to `{w['end_date']}`) — Avg Charge: **{w['avg_score']}/100**",
+        f"- **Peak Day:** {w['best_day']['weekday']} `{w['best_day']['date']}` ({w['best_day']['score']}/100 — {w['best_day']['reason']})",
+        f"- **Recharge Day:** {w['rest_day']['weekday']} `{w['rest_day']['date']}` ({w['rest_day']['score']}/100 — {w['rest_day']['reason']})",
+        f"### Monthly Calendar (`{m['month_label']}`) — Avg Charge: **{m['avg_score']}/100**",
+        f"- **Moon Peaks:** " + ("; ".join(f"{l['kind']} {l['datetime']} in Star Sky {l['sidereal']} (Sector {l['sidereal_house']}){' [ECLIPSE WINDOW]' if l['eclipse_window'] else ''}" for l in m["lunations"]) or "None"),
+        f"- **Month Element:** {m['bazi_month_pillar']}" + (f" | Season Shift: {m['jie_transition']}" if m["jie_transition"] else ""),
+        f"### Annual Orbit (`{y['year']}`)",
+        f"- **Solar Reset:** {y['solar_return_dt']} | Year Anchor {y['varsha_lagna']} | Focus Zone {y['muntha']}",
+        f"- **Annual Spotlight (Age {y['hellenistic_bday']['completed_age']}):** Sector {y['hellenistic_bday']['profection_house']} {y['hellenistic_bday']['profection_sign']} (Guide: {y['hellenistic_bday']['lord_of_year']})",
+        f"- **Year Element:** `{y['bazi']['annual_pillar']}` ({y['bazi']['ten_god']}, {y['bazi']['nayin']}) | 10-Yr Wind: {y['bazi']['da_yun']} | Signals: {'; '.join(y['bazi']['alerts']) or 'Steady'}",
+        f"- **Slow Orbit Transits:** {y['slow_transits']['saturn']} | {y['slow_transits']['jupiter']}",
     ])
 
 
@@ -236,10 +236,10 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
     g = para["grahas"]
 
     sections = []
-    if any(k in q for k in ("today", "daily", "week", "weekly", "month", "monthly", "year", "yearly", "forecast", "horoscope")):
+    if any(k in q for k in ("today", "daily", "week", "weekly", "month", "monthly", "year", "yearly", "forecast", "horoscope", "pulse", "orbit", "voltage")):
         sections.append(format_horizons_block(hor_info))
 
-    if date_analyses and not any(k in q for k in ("today", "daily", "week", "weekly", "month", "monthly", "year", "yearly")):
+    if date_analyses and not any(k in q for k in ("today", "daily", "week", "weekly", "month", "monthly", "year", "yearly", "pulse")):
         sections.extend(format_date_block(d) for d in date_analyses)
 
     matched = False
@@ -248,51 +248,51 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
         ak = para["jaimini"]["chara_karakas"]["Atmakaraka (AK)"]["planet"]
         amk = para["jaimini"]["chara_karakas"]["Amatyakaraka (AmK)"]["planet"]
         sections.append(
-            "### Career & Wealth (Best-Combo: Jaimini + KP + BaZi + HD)\n"
-            f"- **Vedic & KP:** `SAV H11 = {para['sav_by_house'][11]}` | Jaimini **AK {ak} & AmK {amk}** with Arudha Lagna **{para['jaimini']['arudha_lagna']}** | KP 10th Cusp Sub-Lord **{kp['cusps'][9]['sub_lord']}**, 2nd Sub-Lord **{kp['cusps'][1]['sub_lord']}**.\n"
-            f"- **BaZi:** Day Master **{bazi['day_master']}** ({'Strong' if bazi['dm_strong'] else 'Moderate'}) | Useful Gods: **{', '.join(bazi['useful_gods'])}**.\n"
-            f"- **Human Design Execution:** **{hd['type']} ({hd['profile']})** — verify big ideas via **{hd['authority']}** + focused logic, then test a small real-world version."
+            "### Career & Money Flow (Soul Compass + Precision Triggers + Element + Circuit)\n"
+            f"- **Battery & Triggers:** `Sector 11 Battery = {para['sav_by_house'][11]} pts` | **Soul Driver {ak} & Career Compass {amk}** with Public Mirror **{para['jaimini']['arudha_lagna']}** | Career Trigger **{kp['cusps'][9]['sub_lord']}**, Income Trigger **{kp['cusps'][1]['sub_lord']}**.\n"
+            f"- **Element Flow:** Core Element **{bazi['day_master']}** ({'Strong' if bazi['dm_strong'] else 'Balanced'}) | Balancing Elements: **{', '.join(bazi['useful_gods'])}**.\n"
+            f"- **Execution Mode:** **{hd['type']} ({hd['profile']})** — verify big moves via **{hd['authority']}**, then test a small real-world version."
         )
-    if any(k in q for k in ("decid", "decision", "choice", "overthink", "mind", "brain", "think", "personality", "myself")):
+    if any(k in q for k in ("decid", "decision", "choice", "overthink", "mind", "brain", "think", "personality", "myself", "wiring")):
         matched = True
         sections.append(
-            "### Mind & Decision Wiring (Best-Combo: Human Design + Parashari + BaZi)\n"
-            f"- **Human Design:** **{hd['type']}** | **{hd['authority']}** | **Profile {hd['profile']}** | Personality Sun **Gate {hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']})**.\n"
-            f"- **Vedic & BaZi:** **{para['lagna']['sign_name']} Lagna**, Moon in **{para['rashi']['sign_name']} ({para['panchanga']['nakshatra']})**, Mercury **H{g['Mercury']['house']} ({g['Mercury']['sign_name']}{' R' if g['Mercury']['retro'] else ''})**, BaZi **{bazi['day_master']}**."
+            "### Mind & Decision Wiring (Circuit Map + Sector Sky + Element Core)\n"
+            f"- **Circuit Wiring:** **{hd['type']}** | Compass: **{hd['authority']}** | Archetype **{hd['profile']}** | Core Sun Code **{hd['personality']['Sun']['label']} ({hd['personality']['Sun']['name']})**.\n"
+            f"- **Anchor & Focus:** **{para['lagna']['sign_name']} Rising Anchor**, Core Mind in **{para['rashi']['sign_name']} (Star Zone: {para['panchanga']['nakshatra']})**, Mercury in **Sector {g['Mercury']['house']} ({g['Mercury']['sign_name']}{' R' if g['Mercury']['retro'] else ''})**, Element **{bazi['day_master']}**."
         )
     if any(k in q for k in ("love", "marriage", "wife", "partner", "friend", "relationship", "trust", "people", "bond")):
         matched = True
         sections.append(
-            "### Bonds & Inner Circle (Best-Combo: Parashari + Hellenistic + Weton + HD)\n"
-            f"- **Boundaries & Loyalty:** Vedic **H11 SAV = {para['sav_by_house'][11]}** (Venus H{g['Venus']['house']} {g['Venus']['sign_name']}, Mars H{g['Mars']['house']} {g['Mars']['sign_name']}), Hellenistic **7th WS = {engine.SIGNS[(chart['hellenistic']['asc_sign']+6)%12]}**, Javanese **{sup['javanese_weton']} ({sup['lakuning']})**.\n"
-            f"- **Energy Boundary:** **{len(hd['open_centers'])} Open Centers** in Human Design."
+            "### Bonds & Inner Circle (Sector Sky + Solar Grid + Tune + Circuit Hubs)\n"
+            f"- **Boundaries & Loyalty:** **Sector 11 Battery = {para['sav_by_house'][11]} pts** (Venus Sector {g['Venus']['house']} {g['Venus']['sign_name']}, Mars Sector {g['Mars']['house']} {g['Mars']['sign_name']}), Solar-Grid **Sector 7 = {engine.SIGNS[(chart['hellenistic']['asc_sign']+6)%12]}**, Birth-Day Tune **{sup['javanese_weton']} ({sup['lakuning']})**.\n"
+            f"- **Energy Boundary:** **{len(hd['open_centers'])} Receptive Hubs** in your Circuit Map."
         )
     if any(k in q for k in ("energy", "health", "colour", "color", "hair", "sleep", "stress", "recharge", "environment", "direction")):
         matched = True
         sections.append(
-            "### Energy, Environment & Spatial Alignment (Best-Combo: BaZi + HD + Mewa + Kua)\n"
-            f"- **BaZi Elements:** Water **{bazi['elem_pct']['Water']}%**, Fire **{bazi['elem_pct']['Fire']}%**, Wood **{bazi['elem_pct']['Wood']}%** | Useful Gods: **{', '.join(bazi['useful_gods'])}**.\n"
-            f"- **Mewa & Kua:** Tibetan **{sup['tibetan_mewa']}** | Vietnamese **Kua {sup['vietnamese_kua']}**: favorable directions **{', '.join(sup['favorable_directions'])}**."
+            "### Energy, Environment & Spatial Flow (5-Element + Circuit + Compass)\n"
+            f"- **Element Mix:** Water **{bazi['elem_pct']['Water']}%**, Fire **{bazi['elem_pct']['Fire']}%**, Wood **{bazi['elem_pct']['Wood']}%** | Balancing Elements: **{', '.join(bazi['useful_gods'])}**.\n"
+            f"- **Spatial Resonance:** Harmony **#{sup['tibetan_mewa']}** | Power Compass **#{sup['vietnamese_kua']}**: best directions **{', '.join(sup['favorable_directions'])}**."
         )
-    if any(k in q for k in ("dasha", "antardasha", "vimshottari", "lal kitab", "varshaphal", "rina", "timing", "muhurta", "hora")):
+    if any(k in q for k in ("dasha", "antardasha", "lal kitab", "varshaphal", "rina", "timing", "muhurta", "hora", "chapter", "orbit", "shift", "spark")):
         matched = True
         lk_vp = hor_info["yearly"].get("lal_kitab") or chart["lal_kitab"]["current_varshaphal"]
         top_horas = ", ".join(f"{h['planet']} ({h['window']})" for h in hor_info["daily"].get("horas", [])[:4])
         sections.append(
-            "### Dashas, Muhurta & Lal Kitab Cycles\n"
-            f"- **Today's First Horas:** {top_horas or 'Standard weekday cycle'}.\n"
-            f"- **Lal Kitab ({lk_vp['summary']}):** Active Pakka Ghar planets: **{', '.join(lk_vp['pakka_active']) or 'Standard balance'}** | Rinas: **{', '.join(chart['lal_kitab']['rinas']) or 'None'}**.\n"
-            f"- **Yogas & Strength:** {'; '.join(para['yogas']) or 'Balanced Parashari spread'}."
+            "### Life Chapters, Power Windows & Orbit Shifts\n"
+            f"- **Today's Early Currents:** {top_horas or 'Standard weekday cycle'}.\n"
+            f"- **Annual Orbit Shift ({lk_vp['summary']}):** Power House planets: **{', '.join(lk_vp['pakka_active']) or 'Balanced'}** | Lessons: **{', '.join(chart['lal_kitab']['rinas']) or 'None'}**.\n"
+            f"- **Pattern Boosters:** {'; '.join(para['yogas']) or 'Balanced planet spread'}."
         )
 
     if not matched and not date_analyses and not sections:
         today_info = engine.analyze_date(chart, datetime.date.today().isoformat())
         combo = engine.synthesize_best_combo(chart, today_info)
-        sections.append(f"### Vidyut Best-Combo Overview for **{prof['name']}**\n" + "\n".join(f"- **{c['title']}:** {c['summary']}" for c in combo))
+        sections.append(f"### Vidyut Signal Blend Overview for **{prof['name']}**\n" + "\n".join(f"- **{c['title']}:** {c['summary']}" for c in combo))
 
     if retrieved_chunks:
         cites = ", ".join(dict.fromkeys(c["source"] for c in retrieved_chunks[:4]))
-        sections.append(f"*Grounded in `{cites}` (Vidyut Core Engine — deterministic Swiss Ephemeris synthesis).*")
+        sections.append(f"*Grounded in `{cites}` (Vidyut Core Engine — deterministic telemetry synthesis).*")
     return "\n\n".join(sections)
 
 
@@ -336,13 +336,13 @@ def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
     today_info = date_analyses[0] if date_analyses else engine.analyze_date(chart, datetime.date.today().isoformat())
     combo = engine.synthesize_best_combo(chart, today_info)
     blocks = [
-        f"You are Vidyut LLM, the dedicated astrological model of Vidyut, helping {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
-        "STRICT VIDYUT RULE: Never use generic horoscope stereotypes or outside assumptions. Reason EXCLUSIVELY from the computed Swiss Ephemeris & Best-Combo facts below. Never invent planet degrees, dashas, pillars, gates, or dates. Cite exact systems and computed numbers.",
+        f"You are Vidyut Copilot, helping {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
+        "STRICT VIDYUT RULE: Never use generic horoscope stereotypes or outside assumptions. Explain insights using clean Vidyut Observatory terminology (Rising Anchor, Vidyut Charge, Star Beat, Apex Spark Window, Life Chapters, Annual Orbit Shift, Circuit Map, Balancing Elements) rather than dense technical jargon. Reason EXCLUSIVELY from the computed facts below and cite computed numbers.",
         "",
-        "=== BEST-COMBO DOMAIN SUMMARY ===",
+        "=== SIGNAL BLEND SUMMARY ===",
         "\n".join(f"- {c['title']} [{c['combo']}]: {c['summary']}" for c in combo),
         "",
-        "=== MULTI-HORIZON FORECAST (DAILY / WEEKLY / MONTHLY / YEARLY) ===",
+        "=== PULSE WINDOWS (DAILY / 7-DAY WAVE / MONTHLY / ANNUAL ORBIT) ===",
         format_horizons_block(hor_info),
     ]
     if date_analyses:
