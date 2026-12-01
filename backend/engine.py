@@ -494,6 +494,7 @@ def compute_parashari(jd, lat, lon, alt, tz):
                 ad_end = c2 + ad_dur
                 if ad_end > cur:
                     ads.append({"lord": ad_lord, "start_jd": max(cur, c2), "end_jd": ad_end,
+                                "start": jd_to_date_str(max(cur, c2), tz), "end": jd_to_date_str(ad_end, tz),
                                 "full_start_jd": c2, "full_dur": ad_dur})
                 c2 = ad_end
         else:
@@ -504,6 +505,7 @@ def compute_parashari(jd, lat, lon, alt, tz):
                 ad_dur = yrs * (VIM_YEARS[ad_lord] / 120.0) * YEAR_DAYS
                 ad_end = c2 + ad_dur
                 ads.append({"lord": ad_lord, "start_jd": c2, "end_jd": ad_end,
+                            "start": jd_to_date_str(c2, tz), "end": jd_to_date_str(ad_end, tz),
                             "full_start_jd": c2, "full_dur": ad_dur})
                 c2 = ad_end
         vim_md.append({"lord": md_lord, "years": round(yrs, 3), "start_jd": cur, "end_jd": end,
@@ -570,6 +572,7 @@ def compute_parashari(jd, lat, lon, alt, tz):
         "rashi": {"sign": grahas["Moon"]["sign"], "sign_name": grahas["Moon"]["sign_name"],
                   "nakshatra": f"{moon_nak['name']} P{moon_nak['pada']}"},
         "grahas": grahas,
+        "bav": bav,
         "sav": sav,
         "sav_sum": sum(sav),
         "sav_by_house": sav_by_house,
@@ -704,9 +707,28 @@ def compute_kp(jd, lat, lon, vara_lord):
         h = kp_sub_lookup(L)
         planets[p] = {"dms": dms_str(L, True), "house": phouse(L), **h}
     cusp_list = []
+    cusp_lords = {}
     for i, c in enumerate(cusps, 1):
         h = kp_sub_lookup(c)
         cusp_list.append({"cusp": i, "dms": dms_str(c, True), **h})
+        cusp_lords.setdefault(h["sign_lord"], []).append(i)
+
+    occ_by_house = {i: [] for i in range(1, 13)}
+    for p, pd in planets.items():
+        occ_by_house[pd["house"]].append(p)
+
+    # 4-Level KP Significators for each planet (Star Lord Occ -> Planet Occ -> Star Lord Houses -> Planet Houses)
+    significators = {}
+    for p, pd in planets.items():
+        sl = pd["star_lord"]
+        significators[p] = {
+            "L1_star_occupant": [planets[sl]["house"]],
+            "L2_occupant": [pd["house"]],
+            "L3_star_lordship": cusp_lords.get(sl, []),
+            "L4_lordship": cusp_lords.get(p, []),
+            "sub_lord": pd["sub_lord"],
+        }
+
     rp = {
         "day_lord": vara_lord,
         "moon_sign": planets["Moon"]["sign_lord"],
@@ -716,19 +738,65 @@ def compute_kp(jd, lat, lon, vara_lord):
         "lagna_star": cusp_list[0]["star_lord"],
         "lagna_sub": cusp_list[0]["sub_lord"],
     }
-    return {"ayanamsa": dms_str(swe.get_ayanamsa_ut(jd), False), "planets": planets, "cusps": cusp_list, "ruling_planets": rp}
+    return {
+        "ayanamsa": dms_str(swe.get_ayanamsa_ut(jd), False),
+        "planets": planets,
+        "cusps": cusp_list,
+        "ruling_planets": rp,
+        "significators": significators,
+    }
 
 
 # ----------------------------------------------------------------------
-# 4. Lal Kitab (Kaal Purush + Rina + Verified Age 21 Varshaphal)
+# 4. Lal Kitab (Kaal Purush + Drishti + Rina + Universal Varshaphal)
 # ----------------------------------------------------------------------
 
 LK_PAKKA = {"Sun": [1], "Moon": [4], "Mars": [3, 8], "Mercury": [7], "Jupiter": [2, 5, 9, 12],
             "Venus": [7], "Saturn": [8, 10, 11], "Rahu": [12], "Ketu": [6]}
-VARSHAPHAL_21 = {1: 12, 2: 2, 3: 8, 4: 5, 5: 10, 6: 3, 7: 9, 8: 4, 9: 1, 10: 11, 11: 7, 12: 6}
+LK_UCHCHA = {"Sun": [1], "Moon": [2], "Mars": [10], "Mercury": [6], "Jupiter": [4],
+             "Venus": [12], "Saturn": [7], "Rahu": [3, 6], "Ketu": [6, 9]}
+LK_NEECHA = {"Sun": [7], "Moon": [8], "Mars": [4], "Mercury": [12], "Jupiter": [10],
+             "Venus": [6], "Saturn": [1], "Rahu": [8, 9, 12], "Ketu": [3, 12]}
+
+# Standard 12-Year Lal Kitab Varshaphal Rotation Rows (cycle year 1..12: natal house 1..12 -> annual house)
+LK_VARSHAPHAL_12 = {
+    1:  {1: 1, 2: 9, 3: 10, 4: 3, 5: 5, 6: 2, 7: 11, 8: 7, 9: 6, 10: 12, 11: 4, 12: 8},
+    2:  {1: 4, 2: 1, 3: 12, 4: 9, 5: 3, 6: 7, 7: 5, 8: 6, 9: 2, 10: 8, 11: 10, 12: 11},
+    3:  {1: 9, 2: 4, 3: 1, 4: 2, 5: 8, 6: 3, 7: 10, 8: 5, 9: 7, 10: 11, 11: 12, 12: 6},
+    4:  {1: 3, 2: 8, 3: 4, 4: 1, 5: 10, 6: 9, 7: 6, 8: 11, 9: 5, 10: 7, 11: 2, 12: 12},
+    5:  {1: 11, 2: 3, 3: 8, 4: 4, 5: 1, 6: 5, 7: 9, 8: 2, 9: 12, 10: 6, 11: 7, 12: 10},
+    6:  {1: 5, 2: 12, 3: 3, 4: 8, 5: 4, 6: 11, 7: 2, 8: 9, 9: 1, 10: 10, 11: 6, 12: 7},
+    7:  {1: 7, 2: 6, 3: 9, 4: 5, 5: 12, 6: 4, 7: 1, 8: 10, 9: 11, 10: 2, 11: 8, 12: 3},
+    8:  {1: 2, 2: 7, 3: 6, 4: 12, 5: 9, 6: 10, 7: 3, 8: 1, 9: 8, 10: 5, 11: 11, 12: 4},
+    9:  {1: 12, 2: 2, 3: 7, 4: 6, 5: 11, 6: 1, 7: 8, 8: 4, 9: 10, 10: 3, 11: 5, 12: 9},
+    10: {1: 10, 2: 11, 3: 2, 4: 7, 5: 6, 6: 12, 7: 4, 8: 8, 9: 3, 10: 1, 11: 9, 12: 5},
+    11: {1: 8, 2: 5, 3: 11, 4: 10, 5: 7, 6: 6, 7: 12, 8: 3, 9: 9, 10: 4, 11: 1, 12: 2},
+    12: {1: 6, 2: 10, 3: 5, 4: 11, 5: 2, 6: 8, 7: 7, 8: 12, 9: 4, 10: 9, 11: 3, 12: 1},
+}
+# Exact 1952 Arun Samhita Year 21 matrix
+LK_VARSHAPHAL_21 = {1: 12, 2: 2, 3: 8, 4: 5, 5: 10, 6: 3, 7: 9, 8: 4, 9: 1, 10: 11, 11: 7, 12: 6}
 
 
-def compute_lal_kitab(parashari):
+def lal_kitab_varshaphal(natal_houses, running_age):
+    age = max(1, int(running_age))
+    matrix = LK_VARSHAPHAL_21 if age == 21 else LK_VARSHAPHAL_12[((age - 1) % 12) + 1]
+    annual = {p: matrix[h] for p, h in natal_houses.items()}
+    pakka_active = [p for p, h in annual.items() if h in LK_PAKKA.get(p, [])]
+    uchcha_active = [p for p, h in annual.items() if h in LK_UCHCHA.get(p, [])]
+    neecha_active = [p for p, h in annual.items() if h in LK_NEECHA.get(p, [])]
+    summary = ", ".join(f"{p}->H{annual[p]}" for p in ("Saturn", "Jupiter", "Rahu", "Ketu", "Sun", "Moon"))
+    return {
+        "running_age": age,
+        "completed_age": age - 1,
+        "houses": annual,
+        "pakka_active": pakka_active,
+        "uchcha_active": uchcha_active,
+        "neecha_active": neecha_active,
+        "summary": f"Running Age {age} Varshaphal: {summary}",
+    }
+
+
+def compute_lal_kitab(parashari, current_year=None, birth_year=None):
     natal_h = {p: parashari["grahas"][p]["house"] for p in PLANETS_9}
     rinas = []
     if any(natal_h[p] in (2, 5, 9, 12) for p in ("Venus", "Saturn", "Rahu")):
@@ -740,12 +808,14 @@ def compute_lal_kitab(parashari):
     if any(natal_h[p] == 5 for p in ("Venus", "Saturn", "Rahu", "Ketu")):
         rinas.append("Swayam Rina (Self)")
 
-    v21 = {p: VARSHAPHAL_21[h] for p, h in natal_h.items()}
+    pakka_natal = [p for p, h in natal_h.items() if h in LK_PAKKA.get(p, [])]
+    running_age = max(1, (current_year - birth_year + 1) if (current_year and birth_year) else 1)
+    cur_vp = lal_kitab_varshaphal(natal_h, running_age)
     return {
         "natal_houses": natal_h,
+        "pakka_natal": pakka_natal,
         "rinas": rinas,
-        "age_21_varshaphal": v21,
-        "age_21_note": "Valid Age 20->21 (19 Mar 2026 - 19 Mar 2027): Saturn in H12, Ketu in H8, Moon+Jupiter in H5.",
+        "current_varshaphal": cur_vp,
     }
 
 
@@ -833,7 +903,7 @@ def bazi_year_for_jd(jd):
     return y if jd >= lichun else y - 1
 
 
-def compute_bazi(jd, year, month, day, hour, minute, tz, lon, gender):
+def compute_bazi(jd, year, month, day, hour, minute, second, tz, lon, gender):
     bazi_yr = bazi_year_for_jd(jd)
     y_idx = (bazi_yr - 4) % 60
     ys, yb = y_idx % 10, y_idx % 12
@@ -842,11 +912,13 @@ def compute_bazi(jd, year, month, day, hour, minute, tz, lon, gender):
     yin_stem = ((ys % 5) * 2 + 2) % 10
     ms = (yin_stem + ((mb - 2) % 12)) % 10
 
-    # Day pillar using local True Solar / standard civil day
-    lmt_h = hour + minute / 60.0 - tz + lon / 15.0
+    # Day pillar using True Solar Time calendar date (handles midnight longitude/EoT rollover)
+    lmt_raw = hour + minute / 60.0 + second / 3600.0 - tz + lon / 15.0
     eot = swe.time_equ(jd) * 24.0 * 60.0
-    tst_h = (lmt_h + eot / 60.0) % 24.0
-    jdn = int(swe.julday(year, month, day, 12.0, swe.GREG_CAL))
+    tst_raw = lmt_raw + eot / 60.0
+    day_shift = int(math.floor(tst_raw / 24.0))
+    tst_h = tst_raw % 24.0
+    jdn = int(swe.julday(year, month, day, 12.0, swe.GREG_CAL)) + day_shift
     d_idx = (jdn + 49) % 60
     ds, db = d_idx % 10, d_idx % 12
 
@@ -1272,15 +1344,15 @@ def compute_supporting(year, month, day, gender):
 def _compute_chart_cached(name, yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gender, place):
     h_ut = hr + mn / 60.0 + sc / 3600.0 - tz
     jd = swe.julday(yr, mo, dy, h_ut, swe.GREG_CAL)
-    lmt_h = (hr + mn / 60.0 - tz + lon / 15.0) % 24.0
+    lmt_h = (hr + mn / 60.0 + sc / 3600.0 - tz + lon / 15.0) % 24.0
     eot = swe.time_equ(jd) * 24.0 * 60.0
     tst_h = (lmt_h + eot / 60.0) % 24.0
 
     parashari = compute_parashari(jd, lat, lon, alt, tz)
     bnn = compute_bnn(parashari)
     kp = compute_kp(jd, lat, lon, parashari["vara_lord"])
-    lal_kitab = compute_lal_kitab(parashari)
-    bazi = compute_bazi(jd, yr, mo, dy, hr, mn, tz, lon, gender)
+    lal_kitab = compute_lal_kitab(parashari, datetime.date.today().year, yr)
+    bazi = compute_bazi(jd, yr, mo, dy, hr, mn, sc, tz, lon, gender)
     hellenistic = compute_hellenistic(jd, lat, lon, parashari["is_daytime"], tz)
     hd = compute_human_design(jd, tz)
     supporting = compute_supporting(yr, mo, dy, gender)
@@ -1301,7 +1373,7 @@ def _compute_chart_cached(name, yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gende
         "profile": {
             "name": name, "dob": f"{yr:04d}-{mo:02d}-{dy:02d}",
             "time": f"{hr:02d}:{mn:02d}:{sc:02d}", "tz": tz,
-            "lat": lat, "lon": lon, "gender": gender,
+            "lat": lat, "lon": lon, "alt": alt, "gender": gender,
             "place": place,
             "jd_ut": round(jd, 6), "lmt": hfmt(lmt_h), "eot_min": round(eot, 2), "tst": hfmt(tst_h),
         },
@@ -1343,6 +1415,7 @@ def analyze_date(chart, target_date_str):
     vim = active_vimshottari(chart["parashari"], t_jd, tz)
     asht = active_ashtottari(chart["parashari"], t_jd)
     hell_now = active_hellenistic_for_date(chart["hellenistic"], by, bm, bd, target_date_str, t_jd)
+    lk_vp = lal_kitab_varshaphal(chart["lal_kitab"]["natal_houses"], hell_now["completed_age"] + 1)
 
     # BaZi Annual & Solar-Month Pillar + Clashes/Combinations with natal chart
     bazi_yr = bazi_year_for_jd(t_jd)
@@ -1402,6 +1475,7 @@ def analyze_date(chart, target_date_str):
         "vimshottari": vim,
         "ashtottari": asht,
         "hellenistic": hell_now,
+        "lal_kitab": lk_vp,
         "bazi": {
             "annual_pillar": ay_gz,
             "month_pillar": am_gz,

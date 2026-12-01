@@ -3,899 +3,185 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vidyut — Multi-Horizon Astrology &amp; Dedicated AI Guide</title>
+<title>Vidyut — Multi-System Celestial Observatory &amp; AI Guide</title>
+<link rel="stylesheet" href="/css/vidyut.css">
 <script src="/config.js"></script>
-<style>
-  :root {
-    --paper: #FFFDF7;
-    --paper2: #FFFFFF;
-    --dot: #E2DCD0;
-    --ink: #202124;
-    --muted: #5F6368;
-    --g-blue: #4285F4;
-    --g-red: #EA4335;
-    --g-yellow: #FBBC04;
-    --g-green: #34A853;
-    --g-purple: #A142F4;
-    --pastel-blue: #E8F0FE;
-    --pastel-yellow: #FEF7E0;
-    --pastel-green: #E6F4EA;
-    --pastel-red: #FCE8E6;
-    --pastel-purple: #F3E8FD;
-    --shadow: 3px 3px 0px var(--ink);
-  }
-  body.night {
-    --paper: #161922;
-    --paper2: #1E222E;
-    --dot: #2A3040;
-    --ink: #E8EAED;
-    --muted: #9AA0A6;
-    --pastel-blue: #1D2D44;
-    --pastel-yellow: #332B14;
-    --pastel-green: #163322;
-    --pastel-red: #3B1C1A;
-    --pastel-purple: #2B1D3D;
-    --shadow: 3px 3px 0px #000000;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: "Trebuchet MS", "Segoe UI", system-ui, -apple-system, sans-serif;
-    background-color: var(--paper);
-    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
-    background-size: 18px 18px;
-    color: var(--ink);
-    min-height: 100vh;
-    line-height: 1.5;
-  }
-  .shell { max-width: 1220px; margin: 0 auto; padding: 14px 18px 36px; }
-  .doodle-banner {
-    background: var(--paper2);
-    border: 2.5px solid var(--ink);
-    border-radius: 22px 18px 24px 16px;
-    box-shadow: var(--shadow);
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-  .logo-wrap { display: flex; align-items: center; gap: 14px; }
-  .logo-title { font-size: 23px; font-weight: 800; letter-spacing: -0.3px; }
-  .logo-title span:nth-child(1) { color: var(--g-blue); }
-  .logo-title span:nth-child(2) { color: var(--g-red); }
-  .logo-title span:nth-child(3) { color: var(--g-yellow); }
-  .logo-title span:nth-child(4) { color: var(--g-blue); }
-  .logo-title span:nth-child(5) { color: var(--g-green); }
-  .logo-title span:nth-child(6) { color: var(--g-red); }
-  .sub { font-size: 12.5px; color: var(--muted); }
-  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .btn {
-    font-family: inherit;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 7px 13px;
-    border: 2px solid var(--ink);
-    border-radius: 14px 11px 15px 12px;
-    background: var(--paper2);
-    color: var(--ink);
-    box-shadow: 2px 2px 0 var(--ink);
-    cursor: pointer;
-    transition: transform 0.1s;
-  }
-  .btn:hover { transform: translate(-1px, -1px); }
-  .btn:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
-  .btn.blue { background: var(--g-blue); color: #fff; }
-  .btn.yellow { background: var(--g-yellow); color: #202124; }
-  .btn.green { background: var(--g-green); color: #fff; }
-  .btn.tiny { padding: 3px 9px; font-size: 11.5px; border-radius: 10px; box-shadow: 1.5px 1.5px 0 var(--ink); }
-  .pill {
-    display: inline-flex; align-items: center; gap: 6px;
-    padding: 4px 10px; font-size: 12px; font-weight: 700;
-    border: 2px solid var(--ink); border-radius: 99px;
-    background: var(--pastel-blue); color: var(--ink);
-  }
-  .control-strip {
-    display: grid;
-    grid-template-columns: 1.4fr 1fr auto;
-    gap: 12px;
-    margin-bottom: 14px;
-    align-items: end;
-  }
-  .doodle-card {
-    background: var(--paper2);
-    border: 2px solid var(--ink);
-    border-radius: 16px 20px 14px 18px;
-    box-shadow: var(--shadow);
-    padding: 15px;
-  }
-  .doodle-card.blue-bg { background: var(--pastel-blue); }
-  .doodle-card.yellow-bg { background: var(--pastel-yellow); }
-  .doodle-card.green-bg { background: var(--pastel-green); }
-  .doodle-card.red-bg { background: var(--pastel-red); }
-  .doodle-card.purple-bg { background: var(--pastel-purple); }
-  .card-title { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 8px; display: flex; align-items: center; gap: 7px; }
-  select, input {
-    font-family: inherit;
-    width: 100%;
-    padding: 7px 10px;
-    font-size: 13px;
-    background: var(--paper);
-    color: var(--ink);
-    border: 2px solid var(--ink);
-    border-radius: 10px;
-    outline: none;
-  }
-  label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin: 5px 0 3px; }
-  .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
-  .tab {
-    font-family: inherit; font-size: 13.5px; font-weight: 800;
-    padding: 8px 15px; border: 2px solid var(--ink);
-    border-radius: 14px 16px 12px 15px;
-    background: var(--paper2); color: var(--ink);
-    cursor: pointer;
-  }
-  .tab.active { background: var(--g-yellow); color: #202124; box-shadow: 2.5px 2.5px 0 var(--ink); transform: translateY(-2px); }
-  .view { display: none; }
-  .view.active { display: block; }
-  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 14px; }
-  .grid7 { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 10px; }
-  .kv-table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 6px; }
-  .kv-table th, .kv-table td { border-bottom: 1.5px dashed var(--dot); padding: 6px 6px; text-align: left; }
-  .kv-table th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; }
-  .score-badge {
-    display: inline-block; padding: 3px 9px; border-radius: 99px;
-    border: 2px solid var(--ink); font-weight: 800; font-size: 12px;
-  }
-  .vibe-green { background: var(--g-green); color: #fff; }
-  .vibe-steady { background: var(--g-yellow); color: #202124; }
-  .vibe-rest { background: var(--g-red); color: #fff; }
-  .bar-row { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-size: 12.5px; font-weight: 700; }
-  .bar-track { flex: 1; height: 12px; background: var(--paper); border: 2px solid var(--ink); border-radius: 99px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--g-blue); }
-  .chat-box { display: flex; flex-direction: column; height: 560px; }
-  .chat-feed { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; margin-bottom: 10px; }
-  .msg { padding: 11px 14px; border: 2px solid var(--ink); border-radius: 15px; font-size: 13.5px; }
-  .msg.user { align-self: flex-end; max-width: 78%; background: var(--pastel-blue); }
-  .msg.bot { align-self: flex-start; width: 100%; background: var(--paper); }
-  .msg .meta { margin-top: 8px; padding-top: 7px; border-top: 1.5px dashed var(--dot); font-size: 11.5px; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .chat-bar { display: flex; gap: 8px; }
-  .md h3 { color: var(--g-blue); margin: 8px 0 4px; font-size: 14.5px; }
-  .md ul { margin-left: 18px; margin-bottom: 6px; }
-  .md code { background: var(--pastel-yellow); color: #202124; padding: 1px 5px; border-radius: 5px; border: 1px solid var(--ink); font-size: 12px; }
-  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: none; align-items: center; justify-content: center; z-index: 99; }
-  .modal-bg.open { display: flex; }
-  .modal { width: 440px; max-width: 94vw; }
-  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  @keyframes floaty { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-3px); } }
-  .doodle-float { animation: floaty 4s ease-in-out infinite; }
-  @media (max-width: 820px) { .control-strip { grid-template-columns: 1fr; } }
-</style>
 </head>
 <body>
-<div class="shell">
-  <!-- GOOGLE DOODLE HEADER BANNER -->
-  <header class="doodle-banner">
-    <div class="logo-wrap">
-      <!-- Hand-drawn Google Doodle Celestial SVG -->
-      <svg class="doodle-float" width="138" height="54" viewBox="0 0 138 54" aria-hidden="true">
-        <path d="M12 36 Q42 8 76 26 T130 16" fill="none" stroke="#4285F4" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
-        <!-- Smiling Sun -->
-        <circle cx="24" cy="27" r="12" fill="#FBBC04" stroke="#202124" stroke-width="2.2"/>
-        <path d="M24 8v4M24 42v4M5 27h4M39 27h4M11 14l3 3M34 37l3 3M11 40l3-3M34 17l3-3" stroke="#EA4335" stroke-width="2" stroke-linecap="round"/>
-        <circle cx="20.5" cy="25" r="1.4" fill="#202124"/><circle cx="27.5" cy="25" r="1.4" fill="#202124"/>
-        <path d="M20.5 30 Q24 33 27.5 30" fill="none" stroke="#202124" stroke-width="1.8" stroke-linecap="round"/>
-        <!-- Ringed Saturn -->
-        <circle cx="72" cy="25" r="10" fill="#4285F4" stroke="#202124" stroke-width="2.2"/>
-        <ellipse cx="72" cy="25" rx="18" ry="5" transform="rotate(-18 72 25)" fill="none" stroke="#34A853" stroke-width="2.5"/>
-        <!-- Crescent Moon & Star -->
-        <path d="M114 14 A11 11 0 1 0 123 33 A8.5 8.5 0 1 1 114 14 Z" fill="#A142F4" stroke="#202124" stroke-width="2"/>
-        <path d="M127 11 l1.5 3.5 3.5 1.5 -3.5 1.5 -1.5 3.5 -1.5-3.5 -3.5-1.5 3.5-1.5 z" fill="#FBBC04" stroke="#202124" stroke-width="1.2"/>
+<div class="app-layout">
+  <!-- PERSISTENT LEFT OBSERVATORY RAIL -->
+  <aside id="sidebar" class="sidebar">
+    <div class="brand-box" onclick="VidyutApp.go('overview')">
+      <svg width="38" height="38" viewBox="0 0 42 42" aria-hidden="true">
+        <circle cx="21" cy="21" r="19" fill="#FFFDF7" stroke="#1d2026" stroke-width="2.4"/>
+        <path d="M23 7 L12 23 H21 L18 35 L30 19 H21 Z" fill="#FBBC04" stroke="#1d2026" stroke-width="2" stroke-linejoin="round"/>
       </svg>
       <div>
-        <div class="logo-title"><span>V</span><span>i</span><span>d</span><span>y</span><span>u</span><span>t</span></div>
-        <div class="sub">Daily &middot; Weekly &middot; Monthly &middot; Yearly Multi-System Astrology + Dedicated Vidyut LLM</div>
+        <div class="brand-wordmark"><span>V</span><span>i</span><span>d</span><span>y</span><span>u</span><span>t</span></div>
+        <div class="brand-sub">Celestial Observatory</div>
       </div>
     </div>
-    <div class="toolbar">
-      <span id="health-pill" class="pill">Connecting...</span>
-      <button class="btn" onclick="toggleNight()" id="theme-btn">Night Sketch</button>
-      <button class="btn yellow" onclick="openAuthModal()" id="auth-btn">Guest Mode</button>
-    </div>
-  </header>
 
-  <!-- PROFILE + HORIZON DATE PICKER -->
-  <section class="control-strip">
-    <div class="doodle-card" style="padding:10px 14px;">
-      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-        <div style="flex:1; min-width:190px;">
-          <label style="margin-top:0;">Active Birth Profile (<span id="storage-mode">Local Guest</span>)</label>
-          <select id="profile-select" onchange="selectProfile(this.value)"></select>
+    <div class="nav-section-label">Horizons</div>
+    <nav class="nav-list">
+      <button class="nav-btn" data-route="overview" onclick="VidyutApp.go('overview')"><span class="nav-dot" style="background:var(--yellow)"></span>Overview</button>
+      <button class="nav-btn" data-route="today" onclick="VidyutApp.go('today')"><span class="nav-dot" style="background:var(--green)"></span>Today &amp; Panchanga</button>
+      <button class="nav-btn" data-route="planner" onclick="VidyutApp.go('planner')"><span class="nav-dot" style="background:var(--blue)"></span>Weekly &amp; Monthly</button>
+      <button class="nav-btn" data-route="yearly" onclick="VidyutApp.go('yearly')"><span class="nav-dot" style="background:var(--purple)"></span>Yearly Almanac</button>
+    </nav>
+
+    <div class="nav-section-label">Deep Observatory</div>
+    <nav class="nav-list">
+      <button class="nav-btn" data-route="charts" onclick="VidyutApp.go('charts')"><span class="nav-dot" style="background:var(--red)"></span>Charts Studio</button>
+      <button class="nav-btn" data-route="timelines" onclick="VidyutApp.go('timelines')"><span class="nav-dot" style="background:var(--blue)"></span>Dashas &amp; Cycles</button>
+      <button class="nav-btn" data-route="time-machine" onclick="VidyutApp.go('time-machine')"><span class="nav-dot" style="background:var(--yellow)"></span>Time Machine</button>
+      <button class="nav-btn" data-route="ai-guide" onclick="VidyutApp.go('ai-guide')"><span class="nav-dot" style="background:var(--green)"></span>AI Studio &amp; Lab</button>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div id="storage-pill" class="pill" style="justify-content:center;">Local Guest Mode</div>
+      <button class="btn sm" onclick="VidyutApp.toggleTheme()" id="theme-toggle-btn">Midnight Chalkboard</button>
+      <button class="btn sm yellow" onclick="VidyutApp.openAuthModal()" id="auth-btn">Cloud Sync / Sign In</button>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAIN COLUMN -->
+  <div class="main-col">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="btn sm mobile-menu-btn" onclick="VidyutApp.toggleMobileMenu()">Menu</button>
+        <div class="profile-select-wrap">
+          <select id="profile-select" onchange="VidyutApp.selectProfile(this.value)"></select>
         </div>
-        <button class="btn blue" onclick="openProfileModal()">+ New Chart</button>
-        <button class="btn" onclick="deleteActiveProfile()">Delete</button>
+        <button class="btn sm blue" onclick="VidyutApp.openProfileModal(false)">+ New</button>
+        <button class="btn sm" id="edit-profile-btn" onclick="VidyutApp.openProfileModal(true)">Edit</button>
+        <button class="btn sm" id="del-profile-btn" onclick="VidyutApp.deleteActiveProfile()">Delete</button>
       </div>
-      <div id="profile-line" class="sub" style="margin-top:6px;">Loading...</div>
-    </div>
 
-    <div class="doodle-card" style="padding:10px 14px;">
-      <label style="margin-top:0;">Reference Date (Daily / Weekly / Monthly / Yearly)</label>
-      <div style="display:flex; gap:8px;">
-        <input id="ref-date" type="date" onchange="refreshHorizons()">
-        <button class="btn green" onclick="refreshHorizons()">Go</button>
+      <div class="topbar-right">
+        <div class="date-stepper">
+          <button class="btn sm" onclick="VidyutApp.stepDate(-1)" title="Previous Day">&larr;</button>
+          <input id="ref-date" type="date" onchange="VidyutApp.setDate(this.value)">
+          <button class="btn sm" onclick="VidyutApp.stepDate(1)" title="Next Day">&rarr;</button>
+          <button class="btn sm green" onclick="VidyutApp.jumpToday()">Today</button>
+        </div>
+        <span id="health-pill" class="pill">Connecting...</span>
+        <button class="btn sm purple" onclick="VidyutApp.toggleCopilot()">Ask Vidyut AI</button>
       </div>
-    </div>
+    </header>
 
-    <div class="doodle-card pastel-yellow yellow-bg" style="padding:10px 14px; text-align:center;">
-      <div class="sub" style="font-weight:700;">Today Score</div>
-      <div id="top-score" style="font-size:24px; font-weight:800;">--</div>
-    </div>
-  </section>
-
-  <!-- NAVIGATION TABS -->
-  <nav class="tabs">
-    <button class="tab active" onclick="switchTab('today', this)">Today</button>
-    <button class="tab" onclick="switchTab('weekly', this)">Weekly (7d)</button>
-    <button class="tab" onclick="switchTab('monthly', this)">Monthly</button>
-    <button class="tab" onclick="switchTab('yearly', this)">Yearly</button>
-    <button class="tab" onclick="switchTab('natal', this)">Natal Blueprint</button>
-    <button class="tab" onclick="switchTab('chat', this)">Vidyut AI Guide</button>
-  </nav>
-
-  <!-- TAB 1: TODAY -->
-  <section id="view-today" class="view active"></section>
-
-  <!-- TAB 2: WEEKLY -->
-  <section id="view-weekly" class="view"></section>
-
-  <!-- TAB 3: MONTHLY -->
-  <section id="view-monthly" class="view"></section>
-
-  <!-- TAB 4: YEARLY -->
-  <section id="view-yearly" class="view"></section>
-
-  <!-- TAB 5: NATAL BLUEPRINT -->
-  <section id="view-natal" class="view"></section>
-
-  <!-- TAB 6: AI ASTRO GUIDE -->
-  <section id="view-chat" class="view">
-    <div class="doodle-card chat-box">
-      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px; padding-bottom:8px; border-bottom:1.5px dashed var(--dot);">
-        <select id="ai-backend" style="width:auto; min-width:240px;" onchange="onAiBackendChange()">
-          <option value="webllm">Vidyut Browser LLM (WebGPU · Free Unlimited)</option>
-          <option value="vidyut-core">Vidyut Core Engine (Instant · No Download)</option>
-          <option value="vidyut-llm">Vidyut Server LLM (Optional HF Endpoint)</option>
-        </select>
-        <select id="webllm-model" style="width:auto; min-width:225px;">
-          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B (~950 MB · Recommended)</option>
-          <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B (~380 MB · Fast/Light)</option>
-        </select>
-        <button id="webllm-load-btn" class="btn tiny green" type="button" onclick="preloadWebLLM()">Load Model</button>
-        <span id="webllm-status" class="pill">Ready on demand</span>
-        <button class="btn tiny yellow" onclick="askPreset('Give me my Today, Weekly, and Monthly astrology highlights.')">Horizons Summary</button>
-        <button class="btn tiny" onclick="askPreset('What does this year look like for career and focus?')">This Year</button>
-        <button class="btn tiny" onclick="clearChat()" style="margin-left:auto;">Clear</button>
-      </div>
-      <div id="chat-feed" class="chat-feed">
-        <div class="msg bot md">
-          <h3>Ask Vidyut LLM (Unlimited In-Browser WebGPU)</h3>
-          <p>I run locally in your browser on WebGPU (or instantly via Vidyut Core Engine on devices without WebGPU) using your live Daily, Weekly, Monthly, and Yearly Swiss Ephemeris charts. First WebLLM query downloads &amp; caches model weights once. Try asking about <strong>today's timing</strong>, <strong>this week's best day</strong>, <strong>career</strong>, or <code>2027</code>.</p>
+    <main class="page-wrap">
+      <div id="wake-banner" class="wake-banner" style="display:none;"></div>
+      <div id="page-root">
+        <div class="card yellow">
+          <h2>Initializing Celestial Observatory...</h2>
+          <p class="sub">Computing Swiss Ephemeris positions across 8 astrological traditions.</p>
         </div>
       </div>
-      <form class="chat-bar" onsubmit="sendChat(event)">
-        <input id="chat-input" type="text" placeholder="Ask about today, this week, this month, 2027, career, or habits..." autocomplete="off">
-        <button class="btn blue" type="submit">Ask</button>
-      </form>
-    </div>
-  </section>
+    </main>
+  </div>
 </div>
 
-<!-- NEW PROFILE MODAL -->
+<!-- PERSISTENT DOCKED AI COPILOT DRAWER -->
+<section id="copilot-drawer" class="copilot-drawer" aria-label="Vidyut AI Copilot">
+  <div class="copilot-head">
+    <div style="display:flex; align-items:center; gap:8px;">
+      <strong>Vidyut AI Copilot</strong>
+      <span data-webllm-status class="pill">Ready on demand</span>
+    </div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn sm" onclick="VidyutApp.go('ai-guide'); VidyutApp.toggleCopilot(false);">Full Studio</button>
+      <button class="btn sm" onclick="VidyutApp.toggleCopilot(false)">&times;</button>
+    </div>
+  </div>
+  <div style="padding:8px 10px; border-bottom:1.5px dashed var(--dot); display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+    <select data-ai-backend onchange="VidyutAI.setBackend(this.value)" style="width:auto; flex:1; min-width:160px; font-size:12px;">
+      <option value="webllm">Browser WebLLM (Free GPU)</option>
+      <option value="vidyut-core">Core Engine (Instant)</option>
+      <option value="vidyut-llm">Server LLM (Optional)</option>
+    </select>
+    <select data-webllm-model onchange="VidyutAI.setModel(this.value)" style="width:auto; flex:1; min-width:140px; font-size:12px;">
+      <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B</option>
+      <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B</option>
+    </select>
+    <button data-webllm-load class="btn sm green" type="button" onclick="VidyutAI.preload()">Load</button>
+  </div>
+  <div id="copilot-feed" class="chat-feed"></div>
+  <form class="chat-compose" onsubmit="VidyutApp.submitChat(event, 'copilot')">
+    <input id="copilot-input" type="text" placeholder="Ask about this chart, timing, or year..." autocomplete="off">
+    <button class="btn sm blue" type="submit">Send</button>
+  </form>
+</section>
+
+<!-- SMART BIRTH PROFILE MODAL (CITY ATLAS + GEOCODING) -->
 <div id="profile-modal" class="modal-bg">
-  <div class="doodle-card modal">
-    <div class="card-title">New Birth Profile</div>
-    <label>Name</label><input id="p-name" placeholder="Your Name">
+  <div class="modal">
+    <div class="card-head">
+      <h2 id="profile-modal-title">New Birth Profile</h2>
+      <button class="btn sm" onclick="VidyutApp.closeModals()">&times;</button>
+    </div>
+    <label>Full Name</label>
+    <input id="p-name" placeholder="e.g. Aarav Sharma">
+
     <div class="row2">
-      <div><label>Date</label><input id="p-date" type="date" value="2000-01-01"></div>
-      <div><label>Time</label><input id="p-time" type="time" value="12:00"></div>
+      <div><label>Birth Date</label><input id="p-date" type="date" value="2000-01-01"></div>
+      <div><label>Birth Time (24h)</label><input id="p-time" type="time" step="1" value="12:00:00"></div>
+    </div>
+
+    <label>Birth City Finder (Type any Indian or Global city, then pick)</label>
+    <div style="display:flex; gap:6px;">
+      <input id="p-city-search" placeholder="Search city e.g. Jaipur, Narnaul, London..." oninput="VidyutApp.filterCities(this.value)">
+      <button class="btn sm blue" type="button" onclick="VidyutApp.geocodeOnline()">Lookup Web</button>
+    </div>
+    <div id="city-results" class="city-results"></div>
+
+    <label>Selected Place Label</label>
+    <input id="p-place" value="New Delhi, India">
+
+    <div class="row2">
+      <div><label>Timezone (UTC offset hrs)</label><input id="p-tz" type="number" step="0.25" value="5.5"></div>
+      <div><label>Gender (BaZi / Kua)</label><select id="p-gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
     </div>
     <div class="row2">
-      <div><label>Timezone (UTC+hrs)</label><input id="p-tz" type="number" step="0.5" value="5.5"></div>
-      <div><label>Gender (BaZi/Kua)</label><select id="p-gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+      <div><label>Latitude (+N / -S)</label><input id="p-lat" type="number" step="0.0001" value="28.6139"></div>
+      <div><label>Longitude (+E / -W)</label><input id="p-lon" type="number" step="0.0001" value="77.2090"></div>
     </div>
-    <div class="row2">
-      <div><label>Latitude</label><input id="p-lat" type="number" step="0.0001" value="28.6139"></div>
-      <div><label>Longitude</label><input id="p-lon" type="number" step="0.0001" value="77.2090"></div>
-    </div>
-    <label>City / Place</label><input id="p-place" value="New Delhi, India">
-    <div style="display:flex; gap:8px; margin-top:12px;">
-      <button class="btn blue" style="flex:1;" onclick="saveNewProfile()">Calculate &amp; Save</button>
-      <button class="btn" onclick="closeModals()">Cancel</button>
+
+    <div style="display:flex; gap:8px; margin-top:16px;">
+      <button class="btn blue" style="flex:1;" onclick="VidyutApp.saveProfile()">Calculate All 8 Systems &amp; Save</button>
+      <button class="btn" onclick="VidyutApp.closeModals()">Cancel</button>
     </div>
   </div>
 </div>
 
-<!-- SUPABASE AUTH MODAL -->
+<!-- SUPABASE CLOUD SYNC MODAL -->
 <div id="auth-modal" class="modal-bg">
-  <div class="doodle-card modal">
-    <div class="card-title">Cloud Sync (Supabase Auth)</div>
-    <p id="auth-desc" class="sub" style="margin-bottom:8px;">Sign in to sync profiles &amp; chats securely across devices (protected by per-user RLS).</p>
+  <div class="modal">
+    <div class="card-head">
+      <h2>Cloud Sync (Supabase Auth + RLS)</h2>
+      <button class="btn sm" onclick="VidyutApp.closeModals()">&times;</button>
+    </div>
+    <p class="sub mb-16">Sign in to sync profiles, chats, and calibration notes across devices under strict per-user Postgres Row-Level Security.</p>
     <div id="auth-form">
       <label>Email</label><input id="auth-email" type="email" placeholder="you@example.com">
-      <label>Password (optional for Magic Link)</label><input id="auth-pass" type="password" placeholder="Min 6 chars for password login">
-      <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-        <button class="btn blue" onclick="supabaseSignIn()">Sign In</button>
-        <button class="btn green" onclick="supabaseSignUp()">Sign Up</button>
-        <button class="btn yellow" onclick="supabaseMagicLink()">Magic Link</button>
-        <button class="btn" onclick="closeModals()">Close</button>
+      <label>Password (leave blank for Magic Link)</label><input id="auth-pass" type="password" placeholder="Min 6 characters">
+      <div style="display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;">
+        <button class="btn blue" onclick="VidyutApp.supaSignIn()">Sign In</button>
+        <button class="btn green" onclick="VidyutApp.supaSignUp()">Sign Up</button>
+        <button class="btn yellow" onclick="VidyutApp.supaMagicLink()">Magic Link</button>
       </div>
     </div>
     <div id="auth-signed" style="display:none;">
-      <p id="auth-user-email" style="font-weight:700; margin-bottom:10px;"></p>
-      <button class="btn" onclick="supabaseSignOut()">Sign Out (Back to Guest)</button>
-      <button class="btn" onclick="closeModals()">Close</button>
+      <p id="auth-user-email" style="font-weight:800; margin-bottom:12px;"></p>
+      <button class="btn red" onclick="VidyutApp.supaSignOut()">Sign Out (Switch to Guest Mode)</button>
     </div>
-    <div id="auth-msg" class="sub" style="margin-top:8px;"></div>
+    <div id="auth-msg" class="sub" style="margin-top:10px;"></div>
   </div>
 </div>
 
-<script>
-const CFG = window.VIDYUT_CONFIG || window.ASTRO_CONFIG || {};
-const API_BASE = (CFG.API_BASE || "").replace(/\/$/, "");
-const apiUrl = (p) => API_BASE + p;
-
-const GUEST_KEY = "vidyut_guest_profiles_v1";
-const GUEST_CHAT_KEY = "vidyut_guest_chats_v1";
-const AUTH_KEY = "vidyut_supa_session_v1";
-
-let STATE = {
-  chart: null, horizons: null, best_combo: null,
-  profiles: [], activeId: "sample", activeProfileObj: null,
-  session: null, history: []
-};
-
-const esc = (s) => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-
-function mdToHtml(md) {
-  let lines = esc(md).split("\n"), html = "", inUl = false;
-  const inline = (t) => t.replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\*(.+?)\*/g,"<em>$1</em>").replace(/`([^`]+)`/g,"<code>$1</code>");
-  for (let line of lines) {
-    if (line.startsWith("### ")) { if (inUl) { html += "</ul>"; inUl = false; } html += `<h3>${inline(line.slice(4))}</h3>`; }
-    else if (/^\s*[-*]\s+/.test(line) || /^\s*\d+\.\s+/.test(line)) {
-      if (!inUl) { html += "<ul>"; inUl = true; }
-      html += `<li>${inline(line.replace(/^\s*(?:[-*]|\d+\.)\s+/, ""))}</li>`;
-    } else {
-      if (inUl) { html += "</ul>"; inUl = false; }
-      if (line.trim()) html += `<p style="margin-bottom:5px;">${inline(line)}</p>`;
-    }
-  }
-  if (inUl) html += "</ul>";
-  return html;
-}
-
-function toggleNight() {
-  document.body.classList.toggle("night");
-  const isN = document.body.classList.contains("night");
-  localStorage.setItem("vidyut_night", isN ? "1" : "0");
-  document.getElementById("theme-btn").textContent = isN ? "Paper Sketch" : "Night Sketch";
-}
-if (localStorage.getItem("vidyut_night") === "1") toggleNight();
-
-function switchTab(id, btn) {
-  document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
-  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
-  document.getElementById("view-" + id).classList.add("active");
-  btn.classList.add("active");
-}
-
-function vibeClass(score) {
-  return score >= 74 ? "vibe-green" : (score >= 54 ? "vibe-steady" : "vibe-rest");
-}
-
-function doodleGaugeSvg(score) {
-  const pct = Math.max(0, Math.min(100, score));
-  const color = score >= 74 ? "#34A853" : (score >= 54 ? "#FBBC04" : "#EA4335");
-  const dash = Math.round(pct * 1.57);
-  return `<svg width="130" height="82" viewBox="0 0 130 82">
-    <path d="M15 70 A50 50 0 0 1 115 70" fill="none" stroke="var(--dot)" stroke-width="11" stroke-linecap="round"/>
-    <path d="M15 70 A50 50 0 0 1 115 70" fill="none" stroke="${color}" stroke-width="11" stroke-linecap="round" stroke-dasharray="${dash} 200"/>
-    <text x="65" y="62" text-anchor="middle" font-size="22" font-weight="800" fill="var(--ink)">${score}</text>
-    <text x="65" y="77" text-anchor="middle" font-size="10" font-weight="700" fill="var(--muted)">COSMIC SCORE</text>
-  </svg>`;
-}
-
-function renderAllViews() {
-  const h = STATE.horizons, c = STATE.chart;
-  if (!h || !c) return;
-  const d = h.daily, w = h.weekly, m = h.monthly, y = h.yearly;
-
-  document.getElementById("top-score").textContent = `${d.score}/100`;
-  document.getElementById("profile-line").textContent =
-    `${c.profile.name} • ${c.profile.dob} ${c.profile.time} • ${c.parashari.lagna.sign_name} Lagna • ${c.parashari.rashi.sign_name} Moon • BaZi ${c.bazi.day_master}`;
-
-  // 1. TODAY VIEW
-  document.getElementById("view-today").innerHTML = `
-    <div class="grid2" style="margin-bottom:14px;">
-      <div class="doodle-card yellow-bg" style="display:flex; align-items:center; gap:16px; justify-content:space-between;">
-        <div>
-          <div class="card-title">Today &middot; ${esc(d.weekday)} ${esc(d.date)}</div>
-          <span class="score-badge ${vibeClass(d.score)}">${esc(d.vibe)}</span>
-          <p class="sub" style="margin-top:8px;">Moon in <strong>${esc(d.moon_sign)}</strong> (Natal H${d.moon_house_lagna}) &middot; ${esc(d.panchanga.tithi)} &middot; ${esc(d.panchanga.nakshatra)}</p>
-          <p class="sub" style="margin-top:4px;">Sunrise <strong>${esc(d.sunrise)}</strong> &middot; Sunset <strong>${esc(d.sunset)}</strong></p>
-        </div>
-        ${doodleGaugeSvg(d.score)}
-      </div>
-      <div class="doodle-card blue-bg">
-        <div class="card-title">Auspicious &amp; Caution Windows</div>
-        <p style="font-size:13px;"><strong>Abhijit Muhurta (Peak Window):</strong> ${esc(d.abhijit_muhurta)}</p>
-        <p style="font-size:13px;"><strong>Rahu Kalam (Avoid Big Starts):</strong> ${esc(d.rahu_kalam)}</p>
-        <p style="font-size:13px; margin-top:6px;"><strong>Tarabala:</strong> ${esc(d.tarabala)} | <strong>Chandrabala:</strong> H${d.chandrabala_house} (${esc(d.chandrabala_status)}) | <strong>SAV:</strong> ${d.sav_bindus} bindus</p>
-        <p style="font-size:13px; margin-top:4px;"><strong>BaZi Day:</strong> ${esc(d.bazi_day_pillar)} (${esc(d.bazi_ten_god)}) &middot; Officer: ${esc(d.day_officer)}</p>
-      </div>
-    </div>
-    <div class="grid2">
-      <div class="doodle-card green-bg">
-        <div class="card-title">Today's Do's &amp; Flow</div>
-        <ul style="margin-left:18px; font-size:13.5px;">${d.dos.map(x => `<li>${esc(x)}</li>`).join("") || "<li>Keep steady focus on routine tasks.</li>"}</ul>
-        <p class="sub" style="margin-top:8px;"><strong>Tight Inner Aspects:</strong> ${esc(d.inner_hits.join(" | ") || "Quiet sky today")}</p>
-      </div>
-      <div class="doodle-card red-bg">
-        <div class="card-title">Today's Watch-Outs</div>
-        <ul style="margin-left:18px; font-size:13.5px;">${d.watch_outs.map(x => `<li>${esc(x)}</li>`).join("") || "<li>No major friction markers today.</li>"}</ul>
-        <p class="sub" style="margin-top:8px;"><strong>BaZi Day Tags:</strong> ${esc(d.bazi_tags.join(", ") || "Neutral elemental flow")}</p>
-      </div>
-    </div>`;
-
-  // 2. WEEKLY VIEW
-  document.getElementById("view-weekly").innerHTML = `
-    <div class="grid2" style="margin-bottom:14px;">
-      <div class="doodle-card green-bg">
-        <div class="card-title">Best Day This Week (${esc(w.start_date)} to ${esc(w.end_date)})</div>
-        <p style="font-size:15px; font-weight:800;">${esc(w.best_day.weekday)} ${esc(w.best_day.date)} &mdash; ${w.best_day.score}/100</p>
-        <p class="sub">${esc(w.best_day.reason)}</p>
-      </div>
-      <div class="doodle-card purple-bg">
-        <div class="card-title">Weekly Average &amp; Rest Day</div>
-        <p style="font-size:15px; font-weight:800;">Weekly Avg: ${w.avg_score}/100 &middot; Low-Key Day: ${esc(w.rest_day.weekday)} ${esc(w.rest_day.date)} (${w.rest_day.score})</p>
-        <p class="sub">${esc(w.rest_day.reason)}</p>
-      </div>
-    </div>
-    <div class="grid7">
-      ${w.days.map(x => `
-        <div class="doodle-card">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <strong>${esc(x.weekday.slice(0,3))}</strong>
-            <span class="score-badge ${vibeClass(x.score)}">${x.score}</span>
-          </div>
-          <div class="sub">${esc(x.date)}</div>
-          <p style="font-size:12px; margin-top:6px;"><strong>${esc(x.moon_sign)}</strong> (H${x.moon_house_lagna})<br>${esc(x.panchanga.nakshatra)}<br>${esc(x.tarabala.split(" ")[0])} Tara<br>${esc(x.bazi_day_pillar)}</p>
-        </div>`).join("")}
-    </div>`;
-
-  // 3. MONTHLY VIEW
-  document.getElementById("view-monthly").innerHTML = `
-    <div class="grid2">
-      <div class="doodle-card blue-bg">
-        <div class="card-title">${esc(m.month_label)} &middot; Avg Score ${m.avg_score}/100</div>
-        <p style="font-size:13px;"><strong>BaZi Solar Month:</strong> ${esc(m.bazi_month_pillar)}</p>
-        <p style="font-size:13px;"><strong>Solar Term Shift:</strong> ${esc(m.jie_transition || "None inside this month")}</p>
-        <p style="font-size:13px; margin-top:6px;"><strong>Vimshottari Start -> End:</strong><br>${esc(m.vimshottari_start.md)}–${esc(m.vimshottari_start.ad)}–${esc(m.vimshottari_start.pd)} &rarr; ${esc(m.vimshottari_end.md)}–${esc(m.vimshottari_end.ad)}–${esc(m.vimshottari_end.pd)}</p>
-        <p style="font-size:13px; margin-top:6px;"><strong>Hellenistic ZR Spirit:</strong> ${esc(m.hellenistic.zr_spirit.l1)} / ${esc(m.hellenistic.zr_spirit.l2)} (${esc(m.hellenistic.zr_spirit.l2_range)})</p>
-      </div>
-      <div class="doodle-card yellow-bg">
-        <div class="card-title">New Moon, Full Moon &amp; Sign Ingresses</div>
-        ${m.lunations.map(l => `<p style="font-size:13px; margin-bottom:5px;"><strong>${esc(l.kind)}</strong> (${esc(l.datetime)}): Sidereal ${esc(l.sidereal)} (H${l.sidereal_house}) ${l.eclipse_window ? '<span class="score-badge vibe-rest">ECLIPSE WINDOW</span>' : ''}</p>`).join("")}
-        <hr style="border:none; border-top:1.5px dashed var(--dot); margin:8px 0;">
-        <p style="font-size:12.5px;"><strong>Planetary Ingresses:</strong><br>${esc(m.ingresses.join(" | ") || "No major sidereal ingresses")}</p>
-      </div>
-    </div>`;
-
-  // 4. YEARLY VIEW (with SVG 12-Month Energy Curve)
-  const pts = y.monthly_curve.map((pt, i) => {
-    const x = 35 + i * 58;
-    const yPos = 125 - ((pt.score - 20) / 80) * 100;
-    return { x, yPos, ...pt };
-  });
-  const poly = pts.map(p => `${p.x},${p.yPos}`).join(" ");
-  document.getElementById("view-yearly").innerHTML = `
-    <div class="grid2" style="margin-bottom:14px;">
-      <div class="doodle-card purple-bg">
-        <div class="card-title">Year ${y.year} Master Clocks</div>
-        <p style="font-size:13px;"><strong>Sidereal Solar Return:</strong> ${esc(y.solar_return_dt)}<br>
-        <strong>Varsha Lagna:</strong> ${esc(y.varsha_lagna)} &middot; <strong>Muntha:</strong> ${esc(y.muntha)}<br>
-        <strong>Hellenistic Age ${y.hellenistic_bday.completed_age}:</strong> H${y.hellenistic_bday.profection_house} ${esc(y.hellenistic_bday.profection_sign)} (Lord: ${esc(y.hellenistic_bday.lord_of_year)})<br>
-        <strong>BaZi Year (Lichun ${esc(y.bazi.lichun)}):</strong> ${esc(y.bazi.annual_pillar)} (${esc(y.bazi.ten_god)}, ${esc(y.bazi.nayin)})<br>
-        <strong>Da Yun:</strong> ${esc(y.bazi.da_yun)} &middot; <strong>Alerts:</strong> ${esc(y.bazi.alerts.join("; ") || "Steady")}</p>
-      </div>
-      <div class="doodle-card green-bg">
-        <div class="card-title">Slow Transits &amp; Dasha Shifts (${y.year})</div>
-        <p style="font-size:13px;"><strong>Saturn:</strong> ${esc(y.slow_transits.saturn)}<br>
-        <strong>Jupiter:</strong> ${esc(y.slow_transits.jupiter)}<br>
-        <strong>Vimshottari Jan / Jul / Dec:</strong><br>
-        &bull; Jan: ${esc(y.vimshottari.jan.md)}–${esc(y.vimshottari.jan.ad)}–${esc(y.vimshottari.jan.pd)}<br>
-        &bull; Jul: ${esc(y.vimshottari.jul.md)}–${esc(y.vimshottari.jul.ad)}–${esc(y.vimshottari.jul.pd)}<br>
-        &bull; Dec: ${esc(y.vimshottari.dec.md)}–${esc(y.vimshottari.dec.ad)}–${esc(y.vimshottari.dec.pd)}</p>
-      </div>
-    </div>
-    <div class="doodle-card">
-      <div class="card-title">${y.year} 12-Month Energy Wave (Mid-Month Cosmic Score)</div>
-      <svg viewBox="0 0 710 155" style="width:100%; max-height:220px;">
-        <polyline fill="none" stroke="#4285F4" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" points="${poly}"/>
-        ${pts.map(p => `
-          <circle cx="${p.x}" cy="${p.yPos}" r="5" fill="#FBBC04" stroke="#202124" stroke-width="2"/>
-          <text x="${p.x}" y="${p.yPos - 10}" text-anchor="middle" font-size="10.5" font-weight="800" fill="var(--ink)">${p.score}</text>
-          <text x="${p.x}" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${p.month}</text>
-        `).join("")}
-      </svg>
-    </div>`;
-
-  // 5. NATAL BLUEPRINT VIEW
-  const pa = c.parashari, bz = c.bazi, hd = c.human_design, sup = c.supporting;
-  document.getElementById("view-natal").innerHTML = `
-    <div class="grid2" style="margin-bottom:14px;">
-      ${STATE.best_combo.map(x => `<div class="doodle-card"><h3>${esc(x.title)}</h3><div class="sub">${esc(x.combo)}</div><p style="font-size:13px; margin-top:4px;">${esc(x.summary)}</p></div>`).join("")}
-    </div>
-    <div class="grid2">
-      <div class="doodle-card">
-        <div class="card-title">Vedic D1 &amp; D9 (Lahiri ${esc(pa.ayanamsa)})</div>
-        <table class="kv-table"><tr><th>Graha</th><th>Longitude</th><th>H</th><th>D9</th><th>Nakshatra</th></tr>
-          ${Object.entries(pa.grahas).map(([k,v]) => `<tr><td><strong>${esc(k)}</strong></td><td>${esc(v.dms)}</td><td>H${v.house}</td><td>${esc(v.d9_sign_name)}</td><td>${esc(v.nakshatra)} P${v.pada}</td></tr>`).join("")}
-        </table>
-      </div>
-      <div class="doodle-card">
-        <div class="card-title">BaZi Elements &amp; Human Design</div>
-        ${Object.entries(bz.elem_pct).map(([el,pct]) => `<div class="bar-row"><span style="width:46px;">${esc(el)}</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%;"></div></div><span style="width:42px; text-align:right;">${pct}%</span></div>`).join("")}
-        <p style="font-size:13px; margin-top:10px;"><strong>Human Design:</strong> ${esc(hd.type)} (${esc(hd.profile)}) &middot; ${esc(hd.authority)}<br>
-        <strong>Weton:</strong> ${esc(sup.javanese_weton)} (${sup.neptu}) &middot; <strong>Mewa:</strong> ${esc(sup.tibetan_mewa)} &middot; <strong>Kua ${sup.vietnamese_kua}:</strong> ${esc(sup.favorable_directions.join(", "))}</p>
-      </div>
-    </div>`;
-}
-
-// ---------------- Profiles (Guest localStorage vs Supabase RLS) ----------------
-function getGuestProfiles() {
-  try { return JSON.parse(localStorage.getItem(GUEST_KEY) || "[]"); } catch { return []; }
-}
-function saveGuestProfiles(arr) { localStorage.setItem(GUEST_KEY, JSON.stringify(arr)); }
-
-async function loadProfiles() {
-  const sel = document.getElementById("profile-select");
-  if (STATE.session && STATE.session.access_token) {
-    document.getElementById("storage-mode").textContent = "Cloud Sync (RLS)";
-    const r = await fetch(apiUrl("/api/me/profiles"), {
-      headers: { Authorization: "Bearer " + STATE.session.access_token }
-    }).then(x => x.json());
-    if (r.error) { supabaseSignOut(); return; }
-    STATE.profiles = (r.profiles || []).map(row => {
-      const [y,m,d] = row.dob.split("-").map(Number);
-      const [hh,mm,ss] = row.birth_time.split(":").map(Number);
-      return { id: row.id, name: row.name, year: y, month: m, day: d, hour: hh, minute: mm, second: ss||0, tz: row.tz, lat: row.lat, lon: row.lon, gender: row.gender, place: row.place };
-    });
-  } else {
-    document.getElementById("storage-mode").textContent = "Private Guest Local";
-    STATE.profiles = getGuestProfiles();
-  }
-  sel.innerHTML = `<option value="sample">Sample Chart (2000-01-01 New Delhi)</option>` +
-    STATE.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${p.year}-${String(p.month).padStart(2,'0')}-${String(p.day).padStart(2,'0')})</option>`).join("");
-  if (STATE.profiles.length && STATE.activeId === "sample") {
-    STATE.activeId = STATE.profiles[0].id;
-  }
-  sel.value = STATE.activeId;
-  await selectProfile(STATE.activeId);
-}
-
-async function selectProfile(id) {
-  STATE.activeId = id;
-  STATE.history = [];
-  if (id === "sample") {
-    STATE.activeProfileObj = null;
-    const r = await fetch(apiUrl("/api/sample-chart")).then(x => x.json());
-    STATE.chart = r.chart; STATE.horizons = r.horizons; STATE.best_combo = r.best_combo;
-    renderAllViews();
-    return;
-  }
-  const prof = STATE.profiles.find(p => p.id === id);
-  if (!prof) return;
-  STATE.activeProfileObj = prof;
-  const r = await fetch(apiUrl("/api/chart"), {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof)
-  }).then(x => x.json());
-  STATE.chart = r.chart; STATE.horizons = r.horizons; STATE.best_combo = r.best_combo;
-  renderAllViews();
-}
-
-async function refreshHorizons() {
-  const dt = document.getElementById("ref-date").value;
-  if (!dt) return;
-  const r = await fetch(apiUrl("/api/horizons"), {
-    method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ date: dt, profile: STATE.activeProfileObj })
-  }).then(x => x.json());
-  if (r.horizons) { STATE.horizons = r.horizons; renderAllViews(); }
-}
-
-function openProfileModal() { document.getElementById("profile-modal").classList.add("open"); }
-function openAuthModal() { document.getElementById("auth-modal").classList.add("open"); }
-function closeModals() { document.querySelectorAll(".modal-bg").forEach(m => m.classList.remove("open")); }
-
-async function saveNewProfile() {
-  const [y, m, d] = document.getElementById("p-date").value.split("-").map(Number);
-  const [hh, mm] = document.getElementById("p-time").value.split(":").map(Number);
-  const prof = {
-    name: document.getElementById("p-name").value || "My Chart",
-    year: y, month: m, day: d, hour: hh, minute: mm, second: 0,
-    tz: parseFloat(document.getElementById("p-tz").value),
-    lat: parseFloat(document.getElementById("p-lat").value),
-    lon: parseFloat(document.getElementById("p-lon").value),
-    gender: document.getElementById("p-gender").value,
-    place: document.getElementById("p-place").value,
-  };
-  if (STATE.session && STATE.session.access_token) {
-    const r = await fetch(apiUrl("/api/me/profiles"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: "Bearer " + STATE.session.access_token },
-      body: JSON.stringify(prof)
-    }).then(x => x.json());
-    if (r.error) { alert(r.error); return; }
-    STATE.activeId = r.profile.id;
-  } else {
-    // Validate via /api/chart first before saving in localStorage
-    const chk = await fetch(apiUrl("/api/chart"), {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof)
-    }).then(x => x.json());
-    if (chk.error) { alert(chk.error); return; }
-    const arr = getGuestProfiles();
-    const id = "guest_" + Date.now();
-    arr.unshift({ id, ...prof });
-    saveGuestProfiles(arr);
-    STATE.activeId = id;
-  }
-  closeModals();
-  await loadProfiles();
-}
-
-async function deleteActiveProfile() {
-  if (STATE.activeId === "sample") { alert("Built-in Sample Chart cannot be deleted."); return; }
-  if (STATE.session && STATE.session.access_token) {
-    await fetch(apiUrl(`/api/me/profiles/${encodeURIComponent(STATE.activeId)}`), {
-      method: "DELETE", headers: { Authorization: "Bearer " + STATE.session.access_token }
-    });
-  } else {
-    saveGuestProfiles(getGuestProfiles().filter(p => p.id !== STATE.activeId));
-  }
-  STATE.activeId = "sample";
-  await loadProfiles();
-}
-
-// ---------------- Supabase Browser Auth ----------------
-function checkSupaConfig() {
-  if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY) {
-    document.getElementById("auth-msg").textContent = "Supabase URL/Anon Key not set in config.js — Guest Mode works 100% locally.";
-    return false;
-  }
-  return true;
-}
-async function supabaseSignIn() {
-  if (!checkSupaConfig()) return;
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-pass").value;
-  const r = await fetch(`${CFG.SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: "POST", headers: { apikey: CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password })
-  }).then(x => x.json());
-  if (r.access_token) {
-    STATE.session = { access_token: r.access_token, email };
-    localStorage.setItem(AUTH_KEY, JSON.stringify(STATE.session));
-    updateAuthUi(); closeModals(); await loadProfiles();
-  } else { document.getElementById("auth-msg").textContent = r.error_description || r.msg || "Sign in failed"; }
-}
-async function supabaseSignUp() {
-  if (!checkSupaConfig()) return;
-  const email = document.getElementById("auth-email").value.trim();
-  const password = document.getElementById("auth-pass").value;
-  const r = await fetch(`${CFG.SUPABASE_URL}/auth/v1/signup`, {
-    method: "POST", headers: { apikey: CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, password })
-  }).then(x => x.json());
-  document.getElementById("auth-msg").textContent = r.access_token ? "Account created! Sign in now." : (r.msg || "Check email for confirmation.");
-}
-async function supabaseMagicLink() {
-  if (!checkSupaConfig()) return;
-  const email = document.getElementById("auth-email").value.trim();
-  await fetch(`${CFG.SUPABASE_URL}/auth/v1/otp`, {
-    method: "POST", headers: { apikey: CFG.SUPABASE_ANON_KEY, "Content-Type": "application/json" },
-    body: JSON.stringify({ email })
-  });
-  document.getElementById("auth-msg").textContent = "Magic link sent! Check your email.";
-}
-function supabaseSignOut() {
-  STATE.session = null;
-  localStorage.removeItem(AUTH_KEY);
-  updateAuthUi();
-  STATE.activeId = "sample";
-  loadProfiles();
-}
-function updateAuthUi() {
-  const btn = document.getElementById("auth-btn");
-  if (STATE.session && STATE.session.access_token) {
-    btn.textContent = "Synced: " + STATE.session.email.split("@")[0];
-    document.getElementById("auth-form").style.display = "none";
-    document.getElementById("auth-signed").style.display = "block";
-    document.getElementById("auth-user-email").textContent = "Signed in as " + STATE.session.email;
-  } else {
-    btn.textContent = "Guest Mode";
-    document.getElementById("auth-form").style.display = "block";
-    document.getElementById("auth-signed").style.display = "none";
-  }
-}
-
-// ---------------- In-Browser WebLLM + Chat ----------------
-let WEBLLM_ENGINE = null;
-let WEBLLM_MODEL_LOADED = null;
-let WEBLLM_LOAD_PROMISE = null;
-
-function onAiBackendChange() {
-  const isWeb = document.getElementById("ai-backend").value === "webllm";
-  document.getElementById("webllm-model").style.display = isWeb ? "inline-block" : "none";
-  document.getElementById("webllm-load-btn").style.display = isWeb ? "inline-block" : "none";
-}
-
-async function ensureWebLLM(statusCb) {
-  if (!navigator.gpu) throw new Error("WebGPU is unavailable in this browser.");
-  const modelId = document.getElementById("webllm-model").value;
-  if (WEBLLM_ENGINE && WEBLLM_MODEL_LOADED === modelId) return WEBLLM_ENGINE;
-  if (WEBLLM_LOAD_PROMISE) return WEBLLM_LOAD_PROMISE;
-
-  const badge = document.getElementById("webllm-status");
-  const loadBtn = document.getElementById("webllm-load-btn");
-  loadBtn.disabled = true;
-
-  WEBLLM_LOAD_PROMISE = (async () => {
-    badge.textContent = "Importing WebLLM...";
-    if (statusCb) statusCb("Importing WebLLM runtime...");
-    const webllm = await import("https://esm.run/@mlc-ai/web-llm");
-    const engine = await webllm.CreateMLCEngine(modelId, {
-      initProgressCallback: (p) => {
-        const pct = Math.round((p.progress || 0) * 100);
-        const msg = pct > 0 ? `Loading ${pct}%` : (p.text || "Initializing...");
-        badge.textContent = msg;
-        if (statusCb) statusCb(p.text || `Downloading / caching weights (${pct}%)...`);
-      }
-    });
-    WEBLLM_ENGINE = engine;
-    WEBLLM_MODEL_LOADED = modelId;
-    badge.textContent = "Ready (WebGPU)";
-    return engine;
-  })();
-
-  try {
-    return await WEBLLM_LOAD_PROMISE;
-  } catch (err) {
-    badge.textContent = "Fallback: Core Engine";
-    throw err;
-  } finally {
-    WEBLLM_LOAD_PROMISE = null;
-    loadBtn.disabled = false;
-  }
-}
-
-async function preloadWebLLM() {
-  try {
-    await ensureWebLLM();
-  } catch (err) {
-    alert(err.message || "Could not start WebGPU WebLLM; Vidyut Core Engine will handle your questions.");
-  }
-}
-
-function clearChat() { STATE.history = []; document.getElementById("chat-feed").innerHTML = ""; }
-function askPreset(txt) {
-  switchTab("chat", document.querySelectorAll(".tab")[5]);
-  document.getElementById("chat-input").value = txt;
-  sendChat(new Event("submit"));
-}
-async function sendChat(ev) {
-  ev.preventDefault();
-  const inp = document.getElementById("chat-input");
-  const q = inp.value.trim();
-  if (!q) return;
-  inp.value = "";
-  const feed = document.getElementById("chat-feed");
-  feed.innerHTML += `<div class="msg user">${esc(q)}</div>`;
-
-  const headers = { "Content-Type": "application/json" };
-  if (STATE.session && STATE.session.access_token) headers.Authorization = "Bearer " + STATE.session.access_token;
-  const backendChoice = document.getElementById("ai-backend").value;
-
-  if (backendChoice === "webllm") {
-    const botBubble = document.createElement("div");
-    botBubble.className = "msg bot md";
-    botBubble.innerHTML = `<p class="sub">Computing Swiss Ephemeris context...</p>`;
-    feed.appendChild(botBubble);
-    feed.scrollTop = feed.scrollHeight;
-
-    const ctx = await fetch(apiUrl("/api/chat-context"), {
-      method: "POST", headers,
-      body: JSON.stringify({
-        query: q,
-        profile_id: (STATE.session && STATE.activeId !== "sample") ? STATE.activeId : null,
-        profile: STATE.activeProfileObj,
-        date: document.getElementById("ref-date").value || null
-      })
-    }).then(x => x.json());
-
-    if (ctx.error) { botBubble.innerHTML = esc(ctx.error); return; }
-    const datesHtml = (ctx.live_dates_computed || []).map(d => `<span class="pill">${esc(d)}</span>`).join("");
-
-    try {
-      const llm = await ensureWebLLM((statusText) => {
-        botBubble.innerHTML = `<p class="sub">${esc(statusText)}</p>`;
-      });
-      const modelId = document.getElementById("webllm-model").value;
-      const messages = [
-        { role: "system", content: ctx.system_prompt },
-        ...STATE.history.slice(-6),
-        { role: "user", content: q }
-      ];
-      let fullText = "";
-      const chunks = await llm.chat.completions.create({
-        messages, temperature: 0.15, max_tokens: 900, stream: true
-      });
-      for await (const ch of chunks) {
-        const delta = ch.choices?.[0]?.delta?.content || "";
-        if (delta) {
-          fullText += delta;
-          botBubble.innerHTML = mdToHtml(fullText);
-          feed.scrollTop = feed.scrollHeight;
-        }
-      }
-      fullText = fullText.trim() || ctx.fallback_reply;
-      STATE.history.push({ role: "user", content: q }, { role: "assistant", content: fullText });
-      botBubble.innerHTML = `${mdToHtml(fullText)}<div class="meta"><span class="pill">webllm (${esc(modelId)})</span>${datesHtml}</div>`;
-    } catch (err) {
-      STATE.history.push({ role: "user", content: q }, { role: "assistant", content: ctx.fallback_reply });
-      botBubble.innerHTML = `${mdToHtml(ctx.fallback_reply)}<div class="meta"><span class="pill">vidyut-core-engine (WebGPU fallback)</span>${datesHtml}</div>`;
-    }
-    feed.scrollTop = feed.scrollHeight;
-    return;
-  }
-
-  const res = await fetch(apiUrl("/api/chat"), {
-    method: "POST", headers,
-    body: JSON.stringify({
-      query: q,
-      profile_id: (STATE.session && STATE.activeId !== "sample") ? STATE.activeId : null,
-      profile: STATE.activeProfileObj,
-      history: STATE.history,
-      backend: backendChoice,
-      date: document.getElementById("ref-date").value || null
-    })
-  }).then(x => x.json());
-
-  if (res.error) { feed.innerHTML += `<div class="msg bot">${esc(res.error)}</div>`; return; }
-  STATE.history.push({ role: "user", content: q }, { role: "assistant", content: res.reply });
-  const datesHtml = (res.live_dates_computed || []).map(d => `<span class="pill">${esc(d)}</span>`).join("");
-  feed.innerHTML += `<div class="msg bot md">${mdToHtml(res.reply)}<div class="meta"><span class="pill">${esc(res.backend_used)}</span>${datesHtml}</div></div>`;
-  feed.scrollTop = feed.scrollHeight;
-}
-
-(async function init() {
-  document.getElementById("ref-date").value = new Date().toISOString().slice(0, 10);
-  try { STATE.session = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch {}
-  updateAuthUi();
-  if (!navigator.gpu) {
-    document.getElementById("ai-backend").value = "vidyut-core";
-    document.getElementById("webllm-status").textContent = "No WebGPU — Core Engine";
-  }
-  onAiBackendChange();
-  try {
-    const h = await fetch(apiUrl("/health")).then(x => x.json());
-    const modes = navigator.gpu ? ["webllm", ...(h.ai_providers || [])] : (h.ai_providers || []);
-    document.getElementById("health-pill").textContent = `Online · ${modes.join("/")}`;
-  } catch {
-    document.getElementById("health-pill").textContent = "Waking server...";
-  }
-  await loadProfiles();
-})();
-</script>
+<script src="/js/cities.js"></script>
+<script src="/js/charts-svg.js"></script>
+<script src="/js/webllm.js"></script>
+<script src="/js/app.js"></script>
 </body>
 </html>

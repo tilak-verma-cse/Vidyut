@@ -108,7 +108,7 @@ def chart_to_chunks(chart, today_info):
                 f"AmK={para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, "
                 f"AL={para['jaimini']['arudha_lagna']}, UL={para['jaimini']['upapada_lagna']}, "
                 f"Karakamsha={para['jaimini']['karakamsha']}. "
-                f"Lal Kitab Rinas: {', '.join(lk['rinas']) or 'None'}. "
+                f"Lal Kitab Rinas: {', '.join(lk['rinas']) or 'None'}; {lk['current_varshaphal']['summary']}. "
                 "Nadi Trikonas: " + "; ".join(f"{k}: {', '.join(x['planet']+'('+x['sign']+')' for x in v)}" for k, v in chart["bnn"]["trikonas"].items())
             ),
         },
@@ -208,8 +208,8 @@ def format_horizons_block(hor):
     y = hor["yearly"]
     return "\n".join([
         f"### Daily Horizon (`{d['date']}`, {d['weekday']}) — Score: **{d['score']}/100 ({d['vibe']})**",
-        f"- **Moon & Panchanga:** {d['moon_sign']} (Natal H{d['moon_house_lagna']}) | {d['panchanga']['tithi']}, {d['panchanga']['nakshatra']} | Tarabala: {d['tarabala']} | Chandrabala: H{d['chandrabala_house']} ({d['chandrabala_status']}) | SAV: {d['sav_bindus']}",
-        f"- **Timing Windows:** Abhijit Muhurta `{d['abhijit_muhurta']}` | Rahu Kalam `{d['rahu_kalam']}`",
+        f"- **Moon & Panchanga:** {d['moon_sign']} (Natal H{d['moon_house_lagna']}, {d.get('moon_phase','')}, {d.get('moon_illum_pct',0)}% lit) | {d['panchanga']['tithi']}, {d['panchanga']['nakshatra']} | Tarabala: {d['tarabala']} | Chandrabala: H{d['chandrabala_house']} ({d['chandrabala_status']}) | SAV: {d['sav_bindus']}",
+        f"- **Timing Windows:** Brahma `{d.get('brahma_muhurta','')}` | Abhijit `{d['abhijit_muhurta']}` | Rahu Kalam `{d['rahu_kalam']}` | Gulika `{d.get('gulika_kalam','')}`",
         f"- **BaZi Day:** `{d['bazi_day_pillar']}` ({d['bazi_ten_god']}) | Day Officer: {d['day_officer']}",
         f"### Weekly Horizon (`{w['start_date']}` to `{w['end_date']}`) — Avg Score: **{w['avg_score']}/100**",
         f"- **Best Day:** {w['best_day']['weekday']} `{w['best_day']['date']}` ({w['best_day']['score']}/100 — {w['best_day']['reason']})",
@@ -273,6 +273,16 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
             "### Energy, Environment & Spatial Alignment (Best-Combo: BaZi + HD + Mewa + Kua)\n"
             f"- **BaZi Elements:** Water **{bazi['elem_pct']['Water']}%**, Fire **{bazi['elem_pct']['Fire']}%**, Wood **{bazi['elem_pct']['Wood']}%** | Useful Gods: **{', '.join(bazi['useful_gods'])}**.\n"
             f"- **Mewa & Kua:** Tibetan **{sup['tibetan_mewa']}** | Vietnamese **Kua {sup['vietnamese_kua']}**: favorable directions **{', '.join(sup['favorable_directions'])}**."
+        )
+    if any(k in q for k in ("dasha", "antardasha", "vimshottari", "lal kitab", "varshaphal", "rina", "timing", "muhurta", "hora")):
+        matched = True
+        lk_vp = hor_info["yearly"].get("lal_kitab") or chart["lal_kitab"]["current_varshaphal"]
+        top_horas = ", ".join(f"{h['planet']} ({h['window']})" for h in hor_info["daily"].get("horas", [])[:4])
+        sections.append(
+            "### Dashas, Muhurta & Lal Kitab Cycles\n"
+            f"- **Today's First Horas:** {top_horas or 'Standard weekday cycle'}.\n"
+            f"- **Lal Kitab ({lk_vp['summary']}):** Active Pakka Ghar planets: **{', '.join(lk_vp['pakka_active']) or 'Standard balance'}** | Rinas: **{', '.join(chart['lal_kitab']['rinas']) or 'None'}**.\n"
+            f"- **Yogas & Strength:** {'; '.join(para['yogas']) or 'Balanced Parashari spread'}."
         )
 
     if not matched and not date_analyses and not sections:

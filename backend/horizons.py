@@ -4,6 +4,8 @@
 Computes all 4 tactical & strategic horizons for any birth chart using
 Swiss Ephemeris (.ephe) and the calibrated Best-Combo systems.
 """
+import copy
+import math
 import datetime
 import calendar
 import swisseph as swe
@@ -31,9 +33,20 @@ DAY_OFFICERS = [
 
 # Weekday index 0=Mon..6=Sun -> 1-indexed segment out of 8 daytime parts
 RAHU_KALAM_SLOT = {0: 2, 1: 7, 2: 5, 3: 6, 4: 4, 5: 3, 6: 8}
+GULIKA_SLOT = {0: 6, 1: 5, 2: 4, 3: 3, 4: 2, 5: 1, 6: 7}
+YAMAGANDA_SLOT = {0: 4, 1: 3, 2: 2, 3: 1, 4: 7, 5: 6, 6: 5}
+CHALDEAN_ORDER = ["Saturn", "Jupiter", "Mars", "Sun", "Venus", "Mercury", "Moon"]
+TIAN_YI_NOBLE = {
+    0: (1, 7), 4: (1, 7), 6: (1, 7),
+    1: (0, 8), 5: (0, 8),
+    2: (11, 9), 3: (11, 9),
+    8: (3, 5), 9: (3, 5),
+    7: (2, 6),
+}
 
 CHANDRABALA_FAV = {1, 3, 6, 7, 10, 11}
 CHANDRABALA_NEUT = {2, 5, 9}
+_HORIZON_CACHE = {}
 
 
 def _sun_rise_set(year, month, day, lat, lon, alt, tz):
@@ -55,13 +68,41 @@ def _ten_god(dm_stem, other_stem):
     return engine.TEN_GODS[((o_el - d_el) % 5, (dm_stem % 2) == (other_stem % 2))]
 
 
+def _slot_window(sr, day_dur, slot_1_to_8, tz):
+    seg = day_dur / 8.0
+    s_jd = sr + (slot_1_to_8 - 1) * seg
+    e_jd = sr + slot_1_to_8 * seg
+    return f"{engine.jd_to_datetime_str(s_jd, tz).split(' ')[1][:5]}–{engine.jd_to_datetime_str(e_jd, tz).split(' ')[1][:5]}"
+
+
+def _moon_phase_label(elong_deg):
+    illum = int(round((1.0 - math.cos(math.radians(elong_deg))) * 50.0))
+    if elong_deg < 22.5 or elong_deg >= 337.5:
+        lbl = "New Moon"
+    elif elong_deg < 67.5:
+        lbl = "Waxing Crescent"
+    elif elong_deg < 112.5:
+        lbl = "First Quarter"
+    elif elong_deg < 157.5:
+        lbl = "Waxing Gibbous"
+    elif elong_deg < 202.5:
+        lbl = "Full Moon"
+    elif elong_deg < 247.5:
+        lbl = "Waning Gibbous"
+    elif elong_deg < 292.5:
+        lbl = "Last Quarter"
+    else:
+        lbl = "Waning Crescent"
+    return lbl, illum
+
+
 def _compute_single_day(chart, dt_obj):
-    """Compute Daily Panchanga, Muhurta, Tarabala, Chandrabala, SAV, BaZi & Cosmic Score."""
+    """Compute Daily Panchanga, Muhurta, Horas, Tarabala, Chandrabala, SAV, BaZi & Cosmic Score."""
     prof = chart["profile"]
     para = chart["parashari"]
     bazi = chart["bazi"]
     tz, lat, lon = prof["tz"], prof["lat"], prof["lon"]
-    alt = 150.0
+    alt = float(prof.get("alt", 150.0))
     y, m, d = dt_obj.year, dt_obj.month, dt_obj.day
     jd = swe.julday(y, m, d, 12.0 - tz, swe.GREG_CAL)
 
@@ -69,16 +110,25 @@ def _compute_single_day(chart, dt_obj):
     day_dur = max(0.1, ss - sr)
     dow = swe.day_of_week(sr + tz / 24.0)
 
-    # Abhijit Muhurta (central 8th of 15 daytime muhurtas)
+    # Sacred & Inauspicious Vedic Windows
+    brahma_start = sr - (96.0 / 1440.0)
+    brahma_end = sr - (48.0 / 1440.0)
     m_len = day_dur / 15.0
     abhijit_start = sr + 7 * m_len
     abhijit_end = sr + 8 * m_len
 
-    # Rahu Kalam (1/8th slot)
-    rk_slot = RAHU_KALAM_SLOT[dow]
-    rk_len = day_dur / 8.0
-    rk_start = sr + (rk_slot - 1) * rk_len
-    rk_end = sr + rk_slot * rk_len
+    # 12 Daytime Vedic Planetary Horas
+    vara_lord = engine.VARA_LORDS[dow]
+    h_idx0 = CHALDEAN_ORDER.index(vara_lord)
+    hora_len = day_dur / 12.0
+    horas = []
+    for k in range(12):
+        hs = sr + k * hora_len
+        he = sr + (k + 1) * hora_len
+        horas.append({
+            "planet": CHALDEAN_ORDER[(h_idx0 + k) % 7],
+            "window": f"{engine.jd_to_datetime_str(hs, tz).split(' ')[1][:5]}–{engine.jd_to_datetime_str(he, tz).split(' ')[1][:5]}",
+        })
 
     # Daily Sidereal positions at local noon
     sid = engine.calc_positions(jd, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False, use_true_node=False)
@@ -87,6 +137,7 @@ def _compute_single_day(chart, dt_obj):
     sun_l = sid["Sun"]["lon"]
     moon_l = sid["Moon"]["lon"]
     diff = (moon_l - sun_l) % 360.0
+    phase_name, illum_pct = _moon_phase_label(diff)
     tithi_idx = int(diff // 12.0)
     paksha = "Shukla" if tithi_idx < 15 else "Krishna"
     tithi_str = f"{paksha} {engine.TITHI_NAMES[tithi_idx]}"
@@ -106,7 +157,7 @@ def _compute_single_day(chart, dt_obj):
     _, tara_name, tara_pts = next(x for x in TARABALA_NAMES if x[0] == tara_rem)
     sav_bindus = para["sav"][m_sign]
 
-    # BaZi Daily Pillar & 12 Day Officer
+    # BaZi Daily Pillar, 12 Day Officer, San He, Liu He & Tian Yi Nobleman
     jdn = int(swe.julday(y, m, d, 12.0, swe.GREG_CAL))
     d_idx = (jdn + 49) % 60
     d_gz = engine.gz_label(d_idx % 10, d_idx % 12)
@@ -119,12 +170,18 @@ def _compute_single_day(chart, dt_obj):
     if d_gz["stem_elem"] in bazi["useful_gods"] or d_gz["branch_elem"] in bazi["useful_gods"]:
         bazi_tags.append(f"Useful God ({d_gz['stem_elem']}/{d_gz['branch_elem']})")
         bazi_pts += 8
+    if d_gz["branch"] in TIAN_YI_NOBLE.get(bazi["day_stem"], ()):
+        bazi_tags.append("Tian Yi Heavenly Nobleman")
+        bazi_pts += 6
     if (d_gz["branch"] - bazi["day_branch"]) % 12 == 6:
         bazi_tags.append("Day-Branch Clash")
         bazi_pts -= 9
     elif (d_gz["branch"] + bazi["day_branch"]) % 12 == 1:
         bazi_tags.append("Day-Branch Six Harmony")
         bazi_pts += 7
+    elif d_gz["branch"] != bazi["day_branch"] and (d_gz["branch"] - bazi["day_branch"]) % 4 == 0:
+        bazi_tags.append("Day-Branch Trio Harmony (San He)")
+        bazi_pts += 5
     if (d_gz["branch"] - bazi["year_branch"]) % 12 == 6:
         bazi_tags.append("Year-Branch Clash")
         bazi_pts -= 5
@@ -142,10 +199,11 @@ def _compute_single_day(chart, dt_obj):
                     inner_hits.append(f"t.{tp} {aname} n.{np_name} ({abs(sep-ang):.1f}°)")
                     transit_pts += pts if tp != "Mars" or aname in ("trine", "sextile") else -2
 
-    # Compute Daily Cosmic Score (0..100)
+    # Compute Daily Cosmic Score (0..100) + Transparent Breakdown
     cb_pts = 11 if chandrabala_h in CHANDRABALA_FAV else (3 if chandrabala_h in CHANDRABALA_NEUT else (-12 if chandrabala_h == 8 else -5))
     sav_pts = round((sav_bindus - 28) * 1.4)
-    score = int(max(22, min(96, round(60 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_pts * 0.5 + max(-8, min(8, transit_pts))))))
+    clamped_tr = max(-8, min(8, transit_pts))
+    score = int(max(22, min(96, round(60 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_pts * 0.5 + clamped_tr))))
 
     if score >= 74:
         vibe = "Green Light"
@@ -172,12 +230,25 @@ def _compute_single_day(chart, dt_obj):
     return {
         "date": dt_obj.isoformat(),
         "weekday": engine.WEEKDAYS[dow],
+        "vara_lord": vara_lord,
         "score": score,
         "vibe": vibe,
+        "score_breakdown": {
+            "baseline": 60, "tarabala": tara_pts, "chandrabala": cb_pts,
+            "sav": sav_pts, "bazi": bazi_pts, "officer": round(officer_pts * 0.5, 1),
+            "transits": clamped_tr,
+        },
         "sunrise": engine.jd_to_datetime_str(sr, tz).split(" ")[1][:5],
         "sunset": engine.jd_to_datetime_str(ss, tz).split(" ")[1][:5],
+        "brahma_muhurta": f"{engine.jd_to_datetime_str(brahma_start, tz).split(' ')[1][:5]}–{engine.jd_to_datetime_str(brahma_end, tz).split(' ')[1][:5]}",
         "abhijit_muhurta": f"{engine.jd_to_datetime_str(abhijit_start, tz).split(' ')[1][:5]}–{engine.jd_to_datetime_str(abhijit_end, tz).split(' ')[1][:5]}",
-        "rahu_kalam": f"{engine.jd_to_datetime_str(rk_start, tz).split(' ')[1][:5]}–{engine.jd_to_datetime_str(rk_end, tz).split(' ')[1][:5]}",
+        "rahu_kalam": _slot_window(sr, day_dur, RAHU_KALAM_SLOT[dow], tz),
+        "gulika_kalam": _slot_window(sr, day_dur, GULIKA_SLOT[dow], tz),
+        "yamaganda": _slot_window(sr, day_dur, YAMAGANDA_SLOT[dow], tz),
+        "horas": horas,
+        "moon_phase": phase_name,
+        "moon_illum_pct": illum_pct,
+        "sun_sign": sid["Sun"]["sign_name"],
         "panchanga": {
             "tithi": tithi_str, "nakshatra": f"{m_nak['name']} P{m_nak['pada']}",
             "yoga": yoga_name, "karana": karana,
@@ -291,14 +362,26 @@ def _compute_monthly(chart, year, month):
                 ingresses.append(f"{p} enters {engine.SIGNS[s_cur]} (~{year:04d}-{month:02d}-{d:02d})")
                 s_prev = s_cur
 
-    # Average monthly energy score sampled every 3 days
-    sample_scores = [_compute_single_day(chart, datetime.date(year, month, d))["score"]
-                     for d in range(1, ndays + 1, 3)]
-    avg_score = int(round(sum(sample_scores) / len(sample_scores)))
+    # Full-month daily scores for interactive calendar heatmap + accurate average
+    daily_scores = []
+    for d in range(1, ndays + 1):
+        dt = datetime.date(year, month, d)
+        ds = _compute_single_day(chart, dt)
+        daily_scores.append({
+            "day": d,
+            "date": dt.isoformat(),
+            "weekday": dt.strftime("%a"),
+            "score": ds["score"],
+            "tithi": ds["panchanga"]["tithi"],
+            "moon_sign": ds["moon_sign"],
+        })
+    avg_score = int(round(sum(x["score"] for x in daily_scores) / len(daily_scores)))
 
     return {
         "month_label": f"{calendar.month_name[month]} {year}",
+        "first_weekday": datetime.date(year, month, 1).weekday(),
         "avg_score": avg_score,
+        "daily_scores": daily_scores,
         "lunations": lunations_out,
         "vimshottari_start": vim_start,
         "vimshottari_end": vim_end,
@@ -387,6 +470,7 @@ def _compute_yearly(chart, target_year):
         "solar_return_dt": engine.jd_to_datetime_str(jd_sr, tz),
         "varsha_lagna": engine.dms_str(sr_ang["Asc"], True),
         "muntha": f"{engine.SIGNS[muntha_sign]} (Varsha H{muntha_house})",
+        "lal_kitab": engine.lal_kitab_varshaphal(chart["lal_kitab"]["natal_houses"], max(1, target_year - by + 1)),
         "hellenistic_bday": hell_bday,
         "vimshottari": {"jan": vim_jan, "jul": vim_jul, "dec": vim_dec},
         "ashtottari_mid": asht_mid,
@@ -407,10 +491,17 @@ def _compute_yearly(chart, target_year):
 
 
 def compute_horizons(chart, ref_date_str=None, year_override=None):
-    """Compute Daily, Weekly (7-day), Monthly, and Yearly horizons for `chart`."""
+    """Compute Daily, Weekly (7-day), Monthly, and Yearly horizons for `chart` (cached)."""
     ref_str = ref_date_str or datetime.date.today().isoformat()
     ref_dt = datetime.date.fromisoformat(ref_str)
     yr = int(year_override) if year_override else ref_dt.year
+    prof = chart["profile"]
+    ck = (
+        prof["dob"], prof["time"], prof["tz"], prof["lat"],
+        prof["lon"], prof.get("alt", 300.0), prof["gender"], ref_str, yr,
+    )
+    if ck in _HORIZON_CACHE:
+        return copy.deepcopy(_HORIZON_CACHE[ck])
 
     daily = _compute_single_day(chart, ref_dt)
     weekly_days = [_compute_single_day(chart, ref_dt + datetime.timedelta(days=i)) for i in range(7)]
@@ -421,7 +512,7 @@ def compute_horizons(chart, ref_date_str=None, year_override=None):
     monthly = _compute_monthly(chart, ref_dt.year, ref_dt.month)
     yearly = _compute_yearly(chart, yr)
 
-    return {
+    out = {
         "ref_date": ref_str,
         "daily": daily,
         "weekly": {
@@ -435,3 +526,7 @@ def compute_horizons(chart, ref_date_str=None, year_override=None):
         "monthly": monthly,
         "yearly": yearly,
     }
+    if len(_HORIZON_CACHE) >= 128:
+        _HORIZON_CACHE.clear()
+    _HORIZON_CACHE[ck] = out
+    return copy.deepcopy(out)

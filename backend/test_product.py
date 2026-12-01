@@ -25,8 +25,35 @@ import generate_dataset
 def test_engine_and_polar_cache():
     c1 = engine.compute_chart(engine.SAMPLE_PROFILE)
     assert c1["parashari"]["sav_sum"] == 337
+    assert len(c1["parashari"]["bav"]) == 7
     assert len(c1["bazi"]["pillars"]) == 4
     assert len(c1["human_design"]["personality"]) == 13
+    assert "19 Mar 2026" not in json.dumps(c1)
+    assert c1["kp"].get("significators")
+    assert "start" in c1["parashari"]["vimshottari"][0]["ads"][0]
+    assert "end" in c1["parashari"]["vimshottari"][0]["ads"][0]
+
+    # Dynamic Lal Kitab Varshaphal varies across ages rather than hardcoded strings
+    d_age1 = engine.analyze_date(c1, "2002-08-29")
+    d_age18 = engine.analyze_date(c1, "2019-08-29")
+    d_age21 = engine.analyze_date(c1, "2022-08-29")
+    assert d_age1["lal_kitab"] != d_age18["lal_kitab"]
+    assert d_age18["lal_kitab"] != d_age21["lal_kitab"]
+
+    # BaZi True Solar Time midnight rollover (far west of IST meridian at 00:10 IST shifts solar day)
+    bazi_midnight = engine.compute_chart({
+        "name": "TST Early", "year": 2001, "month": 10, "day": 15,
+        "hour": 0, "minute": 10, "second": 0, "tz": 5.5,
+        "lat": 23.0, "lon": 68.0, "gender": "male", "place": "Kutch",
+    })
+    bazi_noon = engine.compute_chart({
+        "name": "TST Noon", "year": 2001, "month": 10, "day": 15,
+        "hour": 12, "minute": 0, "second": 0, "tz": 5.5,
+        "lat": 23.0, "lon": 68.0, "gender": "male", "place": "Kutch",
+    })
+    sig_mid = "|".join(f"{p['stem']}:{p['branch']}" for p in bazi_midnight["bazi"]["pillars"][:3])
+    sig_noon = "|".join(f"{p['stem']}:{p['branch']}" for p in bazi_noon["bazi"]["pillars"][:3])
+    assert sig_mid != sig_noon
 
     # Polar latitude (68.5 N) should never crash (falls back to Porphyry + safe sunrise)
     polar = {
@@ -52,20 +79,27 @@ def test_horizons(chart):
     d, w, m, y = hor["daily"], hor["weekly"], hor["monthly"], hor["yearly"]
     assert 20 <= d["score"] <= 100
     assert d["abhijit_muhurta"] and d["rahu_kalam"]
+    assert d.get("brahma_muhurta") and d.get("gulika_kalam") and d.get("yamaganda")
+    assert isinstance(d.get("horas"), list) and len(d["horas"]) == 12
+    assert d.get("moon_phase") and isinstance(d.get("score_breakdown"), dict)
     assert len(w["days"]) == 7
     assert w["best_day"]["score"] >= w["rest_day"]["score"]
     assert len(m["lunations"]) >= 1
+    assert len(m.get("daily_scores", [])) >= 28 and 0 <= m["first_weekday"] <= 6
     assert len(y["monthly_curve"]) == 12
-    assert y["varsha_lagna"] and y["muntha"]
+    assert y["varsha_lagna"] and y["muntha"] and y.get("lal_kitab")
     print("PASS test_horizons (daily/weekly/monthly/yearly)")
 
 
 def test_security_unit():
-    # CSP allows WebLLM WASM/Hugging Face weights alongside Supabase & Render
+    # CSP allows WebLLM WASM/Hugging Face weights alongside Google Fonts & Nominatim
     csp = security.SECURITY_HEADERS["Content-Security-Policy"]
     assert "https://*.hf.space" in csp
     assert "'wasm-unsafe-eval'" in csp
     assert "https://huggingface.co" in csp
+    assert "https://fonts.googleapis.com" in csp
+    assert "https://fonts.gstatic.com" in csp
+    assert "https://nominatim.openstreetmap.org" in csp
 
     # Invalid calendar date -> ValidationError
     try:
@@ -243,6 +277,34 @@ def test_http_security_and_routes():
         assert "STRICT VIDYUT RULE" in ctx_res["system_prompt"]
         assert "2027-06-15" in ctx_res["live_dates_computed"]
         assert ctx_res["citations"] and len(ctx_res["fallback_reply"]) > 150
+
+        # Static modular assets + path traversal block + save-chat auth guard + sample date param
+        r_css = urllib.request.urlopen(base + "/css/vidyut.css", timeout=5)
+        assert r_css.status == 200 and len(r_css.read()) > 1000
+        r_js = urllib.request.urlopen(base + "/js/app.js", timeout=5)
+        assert r_js.status == 200 and len(r_js.read()) > 1000
+
+        import http.client
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+        conn.request("GET", "/css/../backend/server.py")
+        trav_resp = conn.getresponse()
+        trav_resp.read()
+        conn.close()
+        assert trav_resp.status in (403, 404), f"Expected 403/404 on traversal, got {trav_resp.status}"
+
+        try:
+            urllib.request.urlopen(urllib.request.Request(
+                base + "/api/me/save-chat",
+                data=json.dumps({"role": "user", "content": "hi"}).encode(),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            ), timeout=5)
+            raise AssertionError("Expected 401 on /api/me/save-chat without JWT")
+        except urllib.error.HTTPError as e:
+            assert e.code == 401
+
+        r_samp = json.loads(urllib.request.urlopen(base + "/api/sample-chart?date=2027-06-15", timeout=5).read())
+        assert r_samp["horizons"]["daily"]["date"] == "2027-06-15"
         print(f"PASS test_http_security_and_routes (port {port})")
     finally:
         srv.shutdown()

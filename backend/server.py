@@ -56,6 +56,12 @@ class VidyutHandler(BaseHTTPRequestHandler):
             return auth[7:].strip()
         return None
 
+    def _require_token(self):
+        tok = self._bearer_token()
+        if not tok:
+            raise AuthError("Authentication required.")
+        return tok
+
     def _common_headers(self):
         cors_origin = security.resolve_cors_origin(self.headers.get("Origin", ""))
         self.send_header("Access-Control-Allow-Origin", cors_origin)
@@ -146,8 +152,17 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 return self._send_file(os.path.join(FRONTEND_DIR, "index.html"), "text/html; charset=utf-8")
             if p == "/config.js":
                 return self._send_file(os.path.join(FRONTEND_DIR, "config.js"), "application/javascript; charset=utf-8")
+            if p.startswith("/css/") or p.startswith("/js/"):
+                rel = p.lstrip("/")
+                full = os.path.realpath(os.path.join(FRONTEND_DIR, rel))
+                root_real = os.path.realpath(FRONTEND_DIR)
+                if not full.startswith(root_real + os.sep):
+                    return self._send_json({"error": "Forbidden"}, 403)
+                ctype = "text/css; charset=utf-8" if p.endswith(".css") else "application/javascript; charset=utf-8"
+                return self._send_file(full, ctype)
             if p == "/api/sample-chart":
-                today = datetime.date.today().isoformat()
+                qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                today = security.validate_date_str(qs["date"][0]) if qs.get("date") else datetime.date.today().isoformat()
                 dinfo = engine.analyze_date(SAMPLE_CHART, today)
                 hor = horizons.compute_horizons(SAMPLE_CHART, today)
                 return self._send_json({
@@ -159,16 +174,18 @@ class VidyutHandler(BaseHTTPRequestHandler):
 
             # Authenticated multi-tenant endpoints (strict JWT + Supabase RLS)
             if p == "/api/me/profiles":
-                tok = self._bearer_token()
+                tok = self._require_token()
                 return self._send_json({"profiles": STORE.list_profiles(tok)})
             if p.startswith("/api/me/profiles/") and p.endswith("/messages"):
-                tok = self._bearer_token()
+                tok = self._require_token()
                 pid = p.split("/")[4]
                 return self._send_json({"messages": STORE.list_messages(tok, pid)})
             if p == "/api/me/feedback":
-                tok = self._bearer_token()
+                tok = self._require_token()
                 return self._send_json({"feedback": STORE.list_feedback(tok)})
             return self._send_json({"error": "Not found"}, 404)
+        except security.ValidationError as e:
+            return self._send_json({"error": str(e)}, 400)
         except AuthError as e:
             return self._send_json({"error": str(e)}, 401)
         except Exception:
@@ -180,7 +197,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
             return
         try:
             if p.startswith("/api/me/profiles/"):
-                tok = self._bearer_token()
+                tok = self._require_token()
                 pid = p[len("/api/me/profiles/"):]
                 STORE.delete_profile(tok, pid)
                 return self._send_json({"deleted": pid})
@@ -200,7 +217,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
             if p == "/api/chart":
                 prof = security.validate_profile(body) if body else engine.SAMPLE_PROFILE
                 chart = engine.compute_chart(prof)
-                today = datetime.date.today().isoformat()
+                today = security.validate_date_str(body["date"]) if body.get("date") else datetime.date.today().isoformat()
                 dinfo = engine.analyze_date(chart, today)
                 hor = horizons.compute_horizons(chart, today)
                 return self._send_json({
@@ -259,7 +276,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
 
             # Authenticated Supabase RLS persistence routes
             if p == "/api/me/profiles":
-                tok = self._bearer_token()
+                tok = self._require_token()
                 prof = security.validate_profile(body)
                 saved = STORE.create_profile(tok, prof)
                 chart = engine.compute_chart(prof)
@@ -274,8 +291,23 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     "best_combo": engine.synthesize_best_combo(chart, dinfo),
                 }, 201)
 
+            if p == "/api/me/save-chat":
+                tok = self._require_token()
+                pid = security.clean_text(body.get("profile_id"), 64)
+                if not pid:
+                    raise security.ValidationError("profile_id is required.")
+                q_txt = security.clean_text(body.get("query"), 1200)
+                a_txt = security.clean_text(body.get("reply"), 6000)
+                b_used = security.clean_text(body.get("backend_used"), 80, "webllm")
+                dates = [d for d in (body.get("live_dates_computed") or []) if isinstance(d, str)][:4]
+                if not q_txt or not a_txt:
+                    raise security.ValidationError("query and reply are required.")
+                STORE.add_message(tok, pid, "user", q_txt)
+                saved = STORE.add_message(tok, pid, "assistant", a_txt, b_used, dates)
+                return self._send_json({"saved": saved}, 201)
+
             if p == "/api/me/feedback":
-                tok = self._bearer_token()
+                tok = self._require_token()
                 fb = STORE.add_feedback(
                     jwt_token=tok,
                     profile_id=security.clean_text(body.get("profile_id"), 64) or None,
