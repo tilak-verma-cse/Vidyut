@@ -94,3 +94,53 @@ create policy "timeline_own_all" on public.timeline_events
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+
+create table if not exists public.family_members (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  role text not null default 'Family',
+  name text not null,
+  dob date not null,
+  birth_time text not null default '12:00:00',
+  tz double precision not null default 5.5,
+  lat double precision not null,
+  lon double precision not null,
+  gender text not null default 'male',
+  place text not null default '',
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_family_user on public.family_members (user_id, created_at asc);
+alter table public.family_members enable row level security;
+revoke all on public.family_members from anon;
+grant select, insert, delete on public.family_members to authenticated;
+
+drop policy if exists "family_own_all" on public.family_members;
+create policy "family_own_all" on public.family_members
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);
+
+
+create table if not exists public.daily_checkins (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  checkin_date date not null,
+  felt text not null check (felt in ('great', 'normal', 'rough')),
+  note text not null default '',
+  created_at timestamptz not null default now(),
+  unique (user_id, profile_id, checkin_date)
+);
+
+create index if not exists idx_checkins_user_profile on public.daily_checkins (user_id, profile_id, checkin_date desc);
+alter table public.daily_checkins enable row level security;
+revoke all on public.daily_checkins from anon;
+grant select, insert, update, delete on public.daily_checkins to authenticated;
+
+drop policy if exists "checkins_own_all" on public.daily_checkins;
+create policy "checkins_own_all" on public.daily_checkins
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);

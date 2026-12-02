@@ -146,3 +146,55 @@ class SupabaseClient:
         self.verify_user(jwt_token)
         self._req("DELETE", f"{self.url}/rest/v1/timeline_events?id=eq.{urllib.parse.quote(eid)}", jwt_token)
         return True
+
+    def list_family(self, jwt_token):
+        self.verify_user(jwt_token)
+        return self._req("GET", f"{self.url}/rest/v1/family_members?select=*&order=created_at.asc", jwt_token)
+
+    def add_family_member(self, jwt_token, role, p):
+        user = self.verify_user(jwt_token)
+        row = {
+            "user_id": user["id"],
+            "role": role[:24] or "Family",
+            "name": p["name"],
+            "dob": f"{p['year']:04d}-{p['month']:02d}-{p['day']:02d}",
+            "birth_time": f"{p['hour']:02d}:{p['minute']:02d}:{p.get('second', 0):02d}",
+            "tz": p["tz"],
+            "lat": p["lat"],
+            "lon": p["lon"],
+            "gender": p["gender"],
+            "place": p["place"],
+        }
+        res = self._req("POST", f"{self.url}/rest/v1/family_members", jwt_token, body=row, prefer="return=representation")
+        return res[0]
+
+    def delete_family_member(self, jwt_token, fid):
+        self.verify_user(jwt_token)
+        self._req("DELETE", f"{self.url}/rest/v1/family_members?id=eq.{urllib.parse.quote(fid)}", jwt_token)
+        return True
+
+    def list_checkins(self, jwt_token, pid):
+        self.verify_user(jwt_token)
+        return self._req(
+            "GET",
+            f"{self.url}/rest/v1/daily_checkins?profile_id=eq.{urllib.parse.quote(pid)}&select=*&order=checkin_date.desc&limit=90",
+            jwt_token,
+        )
+
+    def upsert_checkin(self, jwt_token, pid, checkin_date, felt, note=""):
+        user = self.verify_user(jwt_token)
+        row = {
+            "user_id": user["id"],
+            "profile_id": pid,
+            "checkin_date": checkin_date,
+            "felt": felt if felt in ("great", "normal", "rough") else "normal",
+            "note": note[:200],
+        }
+        res = self._req(
+            "POST",
+            f"{self.url}/rest/v1/daily_checkins?on_conflict=user_id,profile_id,checkin_date",
+            jwt_token,
+            body=row,
+            prefer="resolution=merge-duplicates,return=representation",
+        )
+        return res[0]

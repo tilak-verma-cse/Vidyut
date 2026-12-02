@@ -393,10 +393,53 @@ def test_guide_luck_and_match(chart):
     print(f"PASS test_guide_luck_and_match (31d mean={mean_s:.1f}, day_cache={day_cache_ms:.2f}ms)")
 
 
+def test_proof_family_decision_suite(chart):
+    import proof
+    tilak = {
+        "name": "Tilak Verma", "year": 2006, "month": 3, "day": 19,
+        "hour": 14, "minute": 54, "second": 0, "tz": 5.5,
+        "lat": 28.0444, "lon": 76.1083, "gender": "male", "place": "Narnaul, Haryana",
+    }
+    tc = engine.compute_chart(tilak)
+
+    t0 = time.perf_counter()
+    pe = proof.past_events(tc, ["twist", "stress", "win"], years_back=10, ref_date="2026-12-02")
+    pe_ms = (time.perf_counter() - t0) * 1000.0
+    assert pe["predictions"] and all(p["systems_agreed"] >= 2 for p in pe["predictions"])
+
+    rv = proof.reverse_date_check(tc, "2024-03-15")
+    assert rv["primary"]["category"] in proof.PROOF_CATS and len(rv["secondary"]) == 2
+
+    t1 = time.perf_counter()
+    rc = proof.rectify_birth_time(tilak, [{"date": "2022-06-15", "category": "twist"}, {"date": "2024-03-15", "category": "win"}])
+    rc_ms = (time.perf_counter() - t1) * 1000.0
+    assert len(rc["candidates"]) == 19 and rc["best_lagna"]
+
+    fam = proof.family_dashboard([
+        {"id": "1", "role": "Self", "profile": tilak},
+        {"id": "2", "role": "Mom", "profile": engine.SAMPLE_PROFILE},
+    ], ref_date="2026-12-02")
+    assert len(fam["members"]) == 2 and len(fam["best_family_days"]) == 5
+
+    dec = proof.decision_helper(tc, "launch", "Test launch", "2026-12-02")
+    assert dec["verdict"] in ("GREEN", "YELLOW", "RED")
+
+    cmp_d = proof.compare_dates(tc, "2026-12-02", "2026-12-06", "career")
+    assert cmp_d["winner"] in ("A", "B", "TIE") and len(cmp_d["reasons"]) == 3
+
+    rad = proof.shift_radar(tc, "2026-12-02")
+    assert len(rad["shifts"]) >= 3
+
+    cks = proof.checkin_stats(tc, [{"date": "2026-12-01", "felt": "great"}, {"date": "2026-12-02", "felt": "normal"}])
+    assert cks["total"] == 2 and len(cks["per_system"]) == 3
+    print(f"PASS test_proof_family_decision_suite (past={pe_ms:.0f}ms, rectify={rc_ms:.0f}ms)")
+
+
 if __name__ == "__main__":
     chart = test_engine_and_polar_cache()
     test_horizons(chart)
     test_guide_luck_and_match(chart)
+    test_proof_family_decision_suite(chart)
     test_security_unit()
     test_chatbot_horizons_and_vidyut_llm(chart)
     test_http_security_and_routes()

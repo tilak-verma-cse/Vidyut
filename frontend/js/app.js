@@ -9,7 +9,7 @@ window.VidyutApp = (function () {
   const NIGHT_KEY = "vidyut_night";
   const MODE_KEY = "vidyut_ui_mode";
   const PRO_ROUTES = ["overview", "today", "planner", "yearly", "charts", "timelines", "time-machine", "ai-guide"];
-  const ROUTES = ["luck", "topics", "match", "bestday", "group", "timeline", "calendar", "learn", ...PRO_ROUTES];
+  const ROUTES = ["luck", "proof", "family", "decision", "checkin", "topics", "match", "bestday", "group", "timeline", "calendar", "learn", ...PRO_ROUTES];
   const EXTERNAL_ROUTES = {};
 
   function registerRoute(name, fn) {

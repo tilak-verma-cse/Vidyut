@@ -14,6 +14,7 @@ sys.path.insert(0, THIS_DIR)
 import engine
 import horizons
 import guide
+import proof
 import chatbot
 import security
 from supabase_store import SupabaseClient, AuthError
@@ -185,16 +186,13 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 tok = self._require_token()
                 pid = p.split("/")[4]
                 return self._send_json({"events": STORE.list_timeline_events(tok, pid)})
-            if p.startswith("/api/me/profiles/") and p.endswith("/timeline"):
+            if p.startswith("/api/me/profiles/") and p.endswith("/checkins"):
                 tok = self._require_token()
                 pid = p.split("/")[4]
-                ev_dt = security.validate_date_str(body.get("event_date"))
-                title = security.clean_text(body.get("title"), 80)
-                if not title:
-                    raise security.ValidationError("Event title is required.")
-                kind = security.clean_text(body.get("kind"), 10, "neutral")
-                saved = STORE.add_timeline_event(tok, pid, ev_dt, title, kind)
-                return self._send_json({"event": saved}, 201)
+                return self._send_json({"checkins": STORE.list_checkins(tok, pid)})
+            if p == "/api/me/family":
+                tok = self._require_token()
+                return self._send_json({"members": STORE.list_family(tok)})
 
             if p == "/api/me/feedback":
                 tok = self._require_token()
@@ -222,6 +220,11 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 eid = p[len("/api/me/timeline/"):]
                 STORE.delete_timeline_event(tok, eid)
                 return self._send_json({"deleted": eid})
+            if p.startswith("/api/me/family/"):
+                tok = self._require_token()
+                fid = p[len("/api/me/family/"):]
+                STORE.delete_family_member(tok, fid)
+                return self._send_json({"deleted": fid})
             return self._send_json({"error": "Not found"}, 404)
         except AuthError as e:
             return self._send_json({"error": str(e)}, 401)
@@ -323,6 +326,71 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
                 return self._send_json({"match": guide.compatibility(engine.compute_chart(pa), engine.compute_chart(pb), rel, ref_date=ref_dt)})
 
+            if p == "/api/proof/past":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                cats = [security.clean_text(c, 16) for c in (body.get("categories") or [])[:7]]
+                yrs = int(body.get("years_back") or 12)
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"proof": proof.past_events(engine.compute_chart(prof), cats, yrs, ref_dt)})
+
+            if p == "/api/proof/reverse":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                dt = security.validate_date_str(body.get("date"))
+                return self._send_json({"reverse": proof.reverse_date_check(engine.compute_chart(prof), dt)})
+
+            if p == "/api/proof/rectify":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                evs = []
+                for e in (body.get("events") or [])[:6]:
+                    evs.append({"date": security.validate_date_str(e.get("date")), "category": security.clean_text(e.get("category"), 16, "twist")})
+                if len(evs) < 2:
+                    raise security.ValidationError("Please enter at least 2 past events.")
+                return self._send_json({"rectify": proof.rectify_birth_time(prof, evs)})
+
+            if p == "/api/family":
+                raw_m = body.get("members") or []
+                if not (1 <= len(raw_m) <= 8):
+                    raise security.ValidationError("Add between 1 and 8 family members.")
+                members = []
+                for m in raw_m:
+                    members.append({
+                        "id": security.clean_text(m.get("id"), 64, "m"),
+                        "role": security.clean_text(m.get("role"), 24, "Family"),
+                        "profile": security.validate_profile(m["profile"]) if m.get("profile") else engine.SAMPLE_PROFILE,
+                    })
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"family": proof.family_dashboard(members, ref_dt)})
+
+            if p == "/api/decision":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                qtype = security.clean_text(body.get("question_type"), 24, "launch")
+                qtxt = security.clean_text(body.get("custom_question"), 140, "")
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"decision": proof.decision_helper(engine.compute_chart(prof), qtype, qtxt, ref_dt)})
+
+            if p == "/api/compare-dates":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                da = security.validate_date_str(body.get("date_a"))
+                db = security.validate_date_str(body.get("date_b"))
+                purp = security.clean_text(body.get("purpose"), 16, "overall")
+                return self._send_json({"compare": proof.compare_dates(engine.compute_chart(prof), da, db, purp)})
+
+            if p == "/api/radar":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"radar": proof.shift_radar(engine.compute_chart(prof), ref_dt)})
+
+            if p == "/api/checkins/stats":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                items = []
+                for x in (body.get("checkins") or [])[:90]:
+                    items.append({
+                        "date": security.validate_date_str(x.get("date")),
+                        "felt": security.clean_text(x.get("felt"), 10, "normal"),
+                        "note": security.clean_text(x.get("note"), 200, ""),
+                    })
+                return self._send_json({"stats": proof.checkin_stats(engine.compute_chart(prof), items)})
+
             if p in ("/api/chat", "/api/chat-context"):
                 c_in = security.validate_chat_payload(body)
                 tok = self._bearer_token()
@@ -392,6 +460,22 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 kind = security.clean_text(body.get("kind"), 10, "neutral")
                 saved = STORE.add_timeline_event(tok, pid, ev_dt, title, kind)
                 return self._send_json({"event": saved}, 201)
+
+            if p == "/api/me/family":
+                tok = self._require_token()
+                role = security.clean_text(body.get("role"), 24, "Family")
+                prof = security.validate_profile(body.get("profile") or body)
+                saved = STORE.add_family_member(tok, role, prof)
+                return self._send_json({"member": saved}, 201)
+
+            if p.startswith("/api/me/profiles/") and p.endswith("/checkins"):
+                tok = self._require_token()
+                pid = p.split("/")[4]
+                c_dt = security.validate_date_str(body.get("checkin_date"))
+                felt = security.clean_text(body.get("felt"), 10, "normal")
+                note = security.clean_text(body.get("note"), 200, "")
+                saved = STORE.upsert_checkin(tok, pid, c_dt, felt, note)
+                return self._send_json({"checkin": saved}, 201)
 
             if p == "/api/me/feedback":
                 tok = self._require_token()
