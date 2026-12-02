@@ -1,4 +1,5 @@
 // Vidyut Trust, Proof, Family Circle, Decision Helper, Shift Radar & Check-In Layer
+// Self-contained plugin: hooks VidyutApp.go & VidyutGuide2.afterLuck cleanly.
 (function () {
   const G = () => window.VidyutGuide.h;
   const PROF_SAMPLE = { name: "Sample Person", year: 2000, month: 1, day: 1, hour: 12, minute: 0, second: 0, tz: 5.5, lat: 28.6139, lon: 77.209, gender: "male", place: "New Delhi, India" };
@@ -153,11 +154,18 @@
         try {
           const r = (await h.post("/api/proof/reverse", { profile: profOf(people, pid), date: dt })).reverse;
           const p = r.primary;
+          const revId = `rev-${r.date}`;
+          const curR = getRatings(pid)[revId] || "";
           out.innerHTML = `<div class="hero-banner mb-16"><div>
               <div class="card-kicker">${h.esc(r.date)} · ${h.esc(r.tone)}</div>
               <h1 style="font-size:26px">${h.esc(p.label)}</h1>
               <p class="sub" style="font-size:15px">${h.esc(p.plain_guess)}</p>
-              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${p.badges.map((b) => `<span class="pill blue">${h.esc(b)}</span>`).join("")}</div></div>
+              <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap;">${p.badges.map((b) => `<span class="pill blue">${h.esc(b)}</span>`).join("")}</div>
+              <div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">
+                <button class="btn sm ${curR === "spot" ? "green" : ""}" data-rv-rate="spot">Spot On</button>
+                <button class="btn sm ${curR === "close" ? "yellow" : ""}" data-rv-rate="close">Close</button>
+                <button class="btn sm ${curR === "miss" ? "red" : ""}" data-rv-rate="miss">Missed</button>
+              </div></div>
               <div style="text-align:center"><div class="big-num" style="color:var(--blue)">${p.match_pct}%</div><div class="sub">signal strength</div></div></div>
             <div class="grid-2 mb-16">
               <div class="card"><div class="card-kicker">Why Vidyut guessed this</div><ul style="margin-left:18px;font-size:13.5px">${p.signals.map((s) => `<li>${h.esc(s)}</li>`).join("") || "<li>Subtle planetary alignment</li>"}</ul></div>
@@ -165,6 +173,13 @@
             <div class="card"><div class="card-kicker">Sky snapshot on ${h.esc(r.date)}</div>
               <p class="sub"><b>Life Chapter:</b> ${h.esc(r.sky_snapshot.chapter)} · <b>BaZi:</b> ${h.esc(r.sky_snapshot.bazi_year_month)} · <b>Spotlight:</b> ${h.esc(r.sky_snapshot.profection)}</p>
               <p class="sub" style="margin-top:4px">${h.esc(r.sky_snapshot.day_summary)}</p></div>`;
+          out.querySelectorAll("[data-rv-rate]").forEach((b) => {
+            b.onclick = () => {
+              setRating(pid, revId, b.dataset.rvRate);
+              out.querySelectorAll("[data-rv-rate]").forEach((x) => x.classList.remove("green", "yellow", "red"));
+              b.classList.add(b.dataset.rvRate === "spot" ? "green" : b.dataset.rvRate === "close" ? "yellow" : "red");
+            };
+          });
         } catch (e) { out.innerHTML = `<div class="card red"><p>${h.esc(e.message)}</p></div>`; }
       };
     } else {
@@ -178,12 +193,29 @@
           </div>`).join("")}</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
           <button class="btn sm" id="rc-add">+ Add Event</button>
+          <button class="btn sm" id="rc-imp">Import from Life Timeline</button>
           <button class="btn blue" id="rc-go">Check My Birth Time</button>
-        </div></div><div id="rc-out"></div>`;
+        </div>
+        <div id="rc-msg" class="sub" style="margin-top:6px;"></div></div><div id="rc-out"></div>`;
       body.querySelectorAll(".rc-dt").forEach((el) => el.onchange = () => { PROOF.rectEvents[el.dataset.i].date = el.value; });
       body.querySelectorAll(".rc-cat").forEach((el) => el.onchange = () => { PROOF.rectEvents[el.dataset.i].category = el.value; });
       document.getElementById("rc-add").onclick = () => {
         if (PROOF.rectEvents.length < 5) { PROOF.rectEvents.push({ date: "2023-09-15", category: "career" }); renderProof(); }
+      };
+      document.getElementById("rc-imp").onclick = () => {
+        const tl1 = loadJson("vidyut_timeline_v1", {})[pid] || [];
+        const tl2 = loadJson("vidyut_events_" + pid, []);
+        const combined = [...tl1, ...tl2].filter((x) => x && x.date).slice(0, 5);
+        if (!combined.length) {
+          document.getElementById("rc-msg").textContent = "No saved Life Timeline events found for this profile yet.";
+          return;
+        }
+        PROOF.rectEvents = combined.map((x) => ({
+          date: x.date,
+          category: x.kind === "good" ? "win" : x.kind === "hard" ? "stress" : "twist",
+        }));
+        if (PROOF.rectEvents.length < 2) PROOF.rectEvents.push({ date: "2024-03-15", category: "win" });
+        renderProof();
       };
       document.getElementById("rc-go").onclick = async () => {
         const out = document.getElementById("rc-out");
@@ -255,7 +287,7 @@
   }
 
   // ------------------------------------------------------------ 2. FAMILY CIRCLE
-  const FAM = { newCity: null, data: null };
+  const FAM = { newCity: null, showNew: false };
   function loadFamilyLocal() { return loadJson(FAMILY_KEY, []); }
   function saveFamilyLocal(arr) { saveJson(FAMILY_KEY, arr); }
 
@@ -278,33 +310,97 @@
         <div class="ctrl-row">
           <div><label>Role</label><select id="fm-role"><option>Mom</option><option>Dad</option><option>Sibling</option><option>Partner</option><option>Child</option><option>Grandparent</option><option>Self</option><option>Other</option></select></div>
           <div><label>Add from saved profiles</label><select id="fm-saved">${h.opts(people, people[0].id)}</select></div>
-          <div style="display:flex;align-items:flex-end;gap:6px;"><button class="btn sm blue" id="fm-add-saved">+ Add Saved</button></div>
+          <div style="display:flex;align-items:flex-end;gap:6px;flex-wrap:wrap;">
+            <button class="btn sm blue" id="fm-add-saved">+ Add Saved</button>
+            <button class="btn sm" id="fm-toggle-new">+ New Family Member</button>
+          </div>
+        </div>
+        <div id="fm-new-box" class="new-person" style="display:${FAM.showNew ? "block" : "none"};">
+          <div class="ctrl-row" style="margin-bottom:8px;">
+            <div><label>Name</label><input id="fm-nw-name" placeholder="e.g. Sunita"></div>
+            <div><label>Birth date</label><input id="fm-nw-date" type="date"></div>
+            <div><label>Birth time</label><input id="fm-nw-time" type="time" value="12:00"></div>
+            <div><label>Gender</label><select id="fm-nw-gender"><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></div>
+          </div>
+          <label>Birth city (type to search or Lookup Web)</label>
+          <div style="display:flex;gap:6px;"><input id="fm-nw-city" placeholder="e.g. Narnaul, Delhi, Mumbai..."><button type="button" class="btn sm blue" id="fm-nw-web">Lookup Web</button></div>
+          <div id="fm-nw-res" class="city-results"></div>
+          <div id="fm-nw-picked" class="sub" style="margin-top:4px;">${FAM.newCity ? h.esc(FAM.newCity.name) : "No city selected yet."}</div>
+          <button type="button" class="btn sm green" id="fm-nw-save" style="margin-top:8px;">Add Member to Family</button>
         </div>
       </div>
       <div id="fm-out"><div class="card"><p class="sub">Reading today's weather for your family...</p></div></div>`);
 
     document.querySelectorAll("[data-fdel]").forEach((b) => {
-      b.onclick = () => {
-        const idx = Number(b.dataset.fdel);
-        roster.splice(idx, 1);
-        saveFamilyLocal(roster);
-        renderFamily();
-      };
+      b.onclick = () => { roster.splice(Number(b.dataset.fdel), 1); saveFamilyLocal(roster); renderFamily(); };
     });
     document.getElementById("fm-add-saved").onclick = () => {
       if (roster.length >= 8) return;
       const pid = document.getElementById("fm-saved").value;
       const role = document.getElementById("fm-role").value;
-      const p = profOf(people, pid);
-      roster.push({ id: `${pid}-${Date.now()}`, role, profile: p });
+      roster.push({ id: `${pid}-${Date.now()}`, role, profile: profOf(people, pid) });
       saveFamilyLocal(roster);
+      renderFamily();
+    };
+    document.getElementById("fm-toggle-new").onclick = () => {
+      FAM.showNew = !FAM.showNew;
+      document.getElementById("fm-new-box").style.display = FAM.showNew ? "block" : "none";
+    };
+    const pickFamCity = (lat, lon, tz, name) => {
+      FAM.newCity = { lat, lon, tz, name };
+      document.getElementById("fm-nw-city").value = name;
+      document.getElementById("fm-nw-picked").textContent = `${name} (UTC${tz >= 0 ? "+" : ""}${tz})`;
+      document.getElementById("fm-nw-res").classList.remove("open");
+    };
+    document.getElementById("fm-nw-city").oninput = (e) => {
+      const box = document.getElementById("fm-nw-res");
+      const term = (e.target.value || "").trim().toLowerCase();
+      if (!term) { box.classList.remove("open"); return; }
+      const hits = (window.VIDYUT_CITIES || []).filter((c) => c.name.toLowerCase().includes(term)).slice(0, 8);
+      box.innerHTML = hits.length
+        ? hits.map((c) => `<div class="city-item" data-lat="${c.lat}" data-lon="${c.lon}" data-tz="${c.tz}" data-name="${h.esc(c.name)}"><strong>${h.esc(c.name)}</strong><span class="mono sub">UTC${c.tz >= 0 ? "+" : ""}${c.tz}</span></div>`).join("")
+        : `<div class="city-item"><span class="sub">No local match — click "Lookup Web".</span></div>`;
+      box.classList.add("open");
+      box.querySelectorAll(".city-item[data-lat]").forEach((el) => {
+        el.onclick = () => pickFamCity(Number(el.dataset.lat), Number(el.dataset.lon), Number(el.dataset.tz), el.dataset.name);
+      });
+    };
+    document.getElementById("fm-nw-web").onclick = async () => {
+      const q = document.getElementById("fm-nw-city").value.trim();
+      const box = document.getElementById("fm-nw-res");
+      if (!q) return;
+      box.innerHTML = `<div class="city-item"><span class="sub">Searching OpenStreetMap...</span></div>`;
+      box.classList.add("open");
+      try {
+        const items = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`).then((r) => r.json());
+        box.innerHTML = items.length ? items.map((it) => {
+          const lat = Number(it.lat), lon = Number(it.lon), tz = Math.round(lon / 15 * 2) / 2;
+          const label = (it.display_name || q).split(",").slice(0, 3).join(", ");
+          return `<div class="city-item" data-lat="${lat.toFixed(4)}" data-lon="${lon.toFixed(4)}" data-tz="${tz}" data-name="${h.esc(label)}"><span>${h.esc(label)}</span><span class="mono sub">~UTC${tz >= 0 ? "+" : ""}${tz}</span></div>`;
+        }).join("") : `<div class="city-item"><span class="sub">No matches found.</span></div>`;
+        box.querySelectorAll(".city-item[data-lat]").forEach((el) => {
+          el.onclick = () => pickFamCity(Number(el.dataset.lat), Number(el.dataset.lon), Number(el.dataset.tz), el.dataset.name);
+        });
+      } catch { box.innerHTML = `<div class="city-item"><span class="sub">Lookup unavailable.</span></div>`; }
+    };
+    document.getElementById("fm-nw-save").onclick = () => {
+      if (roster.length >= 8) return;
+      const name = document.getElementById("fm-nw-name").value.trim();
+      const dt = document.getElementById("fm-nw-date").value;
+      const tm = document.getElementById("fm-nw-time").value || "12:00";
+      if (!name || !dt || !FAM.newCity) { document.getElementById("fm-nw-picked").textContent = "Enter name, birth date, and pick a city."; return; }
+      const [y, m, d] = dt.split("-").map(Number);
+      const [hh, mm] = tm.split(":").map(Number);
+      const role = document.getElementById("fm-role").value;
+      roster.push({ id: `fam-${Date.now()}`, role, profile: { name, year: y, month: m, day: d, hour: hh || 0, minute: mm || 0, second: 0, tz: FAM.newCity.tz, lat: FAM.newCity.lat, lon: FAM.newCity.lon, gender: document.getElementById("fm-nw-gender").value, place: FAM.newCity.name } });
+      saveFamilyLocal(roster);
+      FAM.showNew = false;
       renderFamily();
     };
 
     const out = document.getElementById("fm-out");
     try {
       const F = (await h.post("/api/family", { members: roster, date: st.refDate || h.today() })).family;
-      FAM.data = F;
       const hw = F.household;
       out.innerHTML = `
         <div class="hero-banner mb-16"><div>
@@ -333,7 +429,7 @@
   }
 
   // ------------------------------------------------------------ 3. DECISION HELPER
-  const DEC = { tab: "should", qtype: "launch", purpose: "career" };
+  const DEC = { tab: "should", qtype: "launch" };
   const Q_TYPES = [
     ["launch", "Launch Project / Business"],
     ["job_switch", "Switch Job / Role"],
@@ -462,7 +558,7 @@
     } catch (e) { out.innerHTML = `<div class="card red"><p>${h.esc(e.message)}</p></div>`; }
   }
 
-  // ------------------------------------------------------------ 5. LUCK OF THE DAY ENHANCER (SHIFT RADAR + 1-TAP CHECK-IN)
+  // ------------------------------------------------------------ 5. LUCK ENHANCER & SELF-WIRING ROUTER
   function enhanceLuck(out, L, who) {
     const h = G();
     const st = VidyutApp.getState();
@@ -500,10 +596,43 @@
     }).catch(() => { radar.remove(); });
   }
 
-  VidyutApp.registerRoute("proof", renderProof);
-  VidyutApp.registerRoute("family", renderFamily);
-  VidyutApp.registerRoute("decision", renderDecision);
-  VidyutApp.registerRoute("checkin", renderCheckin);
+  const TRUST_ROUTES = { proof: renderProof, family: renderFamily, decision: renderDecision, checkin: renderCheckin };
+  Object.entries(TRUST_ROUTES).forEach(([k, fn]) => VidyutApp.registerRoute(k, fn));
+
+  const origGo = VidyutApp.go;
+  VidyutApp.go = function (route) {
+    if (TRUST_ROUTES[route]) {
+      const st = VidyutApp.getState();
+      st.route = route;
+      const keepQ = (window.location.hash || "").startsWith(`#/${route}?`);
+      if (!keepQ && window.location.hash !== `#/${route}`) history.replaceState(null, "", `#/${route}`);
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-route") === route));
+      const sb = document.getElementById("sidebar");
+      if (sb) sb.classList.remove("mobile-open");
+      if (st.chart && st.horizons) TRUST_ROUTES[route]();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    return origGo(route);
+  };
+
+  const initR = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0];
+  if (TRUST_ROUTES[initR]) {
+    VidyutApp.getState().route = initR;
+    document.querySelectorAll(".nav-btn").forEach((b) => b.classList.toggle("active", b.getAttribute("data-route") === initR));
+  }
+  window.addEventListener("hashchange", () => {
+    const r = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0];
+    if (TRUST_ROUTES[r]) VidyutApp.go(r);
+  });
+
+  if (window.VidyutGuide2 && VidyutGuide2.afterLuck) {
+    const origAfterLuck = VidyutGuide2.afterLuck;
+    VidyutGuide2.afterLuck = function (out, L, who, st) {
+      enhanceLuck(out, L, who);
+      return origAfterLuck(out, L, who, st);
+    };
+  }
 
   window.VidyutTrust = { enhanceLuck };
 })();

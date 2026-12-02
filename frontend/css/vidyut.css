@@ -689,29 +689,3 @@ details.fold summary { cursor: pointer; font-weight: 800; }
   .date-stepper input { width: 126px; }
   .big-num { font-size: 52px; }
 }
-
-/* ---------------- Trust, Proof, Family Circle & Decision Helper ---------------- */
-.chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip-btn {
-  padding: 6px 12px; border-radius: 999px; border: 2px solid var(--ink);
-  background: var(--paper); color: var(--ink); font-weight: 700; font-size: 12.5px; cursor: pointer;
-}
-.chip-btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
-.verdict-banner {
-  display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
-  padding: 18px 20px; border-radius: 14px; border: 2.5px solid var(--ink); box-shadow: 4px 4px 0 var(--ink);
-}
-.verdict-banner.green { background: #e6f4ea; }
-.verdict-banner.yellow { background: #fef7e0; }
-.verdict-banner.red { background: #fce8e6; }
-body.night .verdict-banner.green { background: #143320; }
-body.night .verdict-banner.yellow { background: #3a2e10; }
-body.night .verdict-banner.red { background: #3b1716; }
-.radar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
-.radar-item { padding: 10px; border: 1.5px dashed var(--dot); border-radius: 10px; }
-.family-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-.compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
-.rectify-chart { display: flex; align-items: flex-end; gap: 4px; height: 120px; padding-top: 12px; overflow-x: auto; }
-.rc-bar-col { flex: 1; min-width: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; }
-.rc-bar { width: 100%; background: var(--blue); border-radius: 4px 4px 0 0; opacity: 0.75; }
-.rc-bar-col.best .rc-bar { background: var(--green); opacity: 1; }

@@ -141,7 +141,6 @@
 
   // ------------------------------------------------------------ Hooks on Luck & Match
   function afterLuck(out, L, who, st) {
-    if (window.VidyutTrust && VidyutTrust.enhanceLuck) VidyutTrust.enhanceLuck(out, L, who);
     const h = G();
     const box = document.createElement("div");
     const isOn = () => !!localStorage.getItem("vidyut_notify");
