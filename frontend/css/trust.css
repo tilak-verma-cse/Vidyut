@@ -1,4 +1,6 @@
-/* Vidyut Trust, Proof, Family Circle & Decision Helper */
+/* Vidyut Focused 6-Page Styles */
+.reading-prose p { font-size: 14.5px; line-height: 1.7; margin-bottom: 10px; color: var(--ink); }
+.yoga-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .chip-group { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-btn {
   padding: 6px 12px; border-radius: 999px; border: 2px solid var(--border);
@@ -20,3 +22,6 @@
 .rc-bar-col { flex: 1; min-width: 22px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; }
 .rc-bar { width: 100%; background: var(--blue); border-radius: 4px 4px 0 0; opacity: 0.75; }
 .rc-bar-col.best .rc-bar { background: var(--green); opacity: 1; }
+@media (max-width: 640px) {
+  .yoga-grid, .family-grid, .compare-grid { grid-template-columns: 1fr; }
+}

@@ -15,6 +15,7 @@ import engine
 import horizons
 import guide
 import proof
+import astro_deep
 import chatbot
 import security
 from supabase_store import SupabaseClient, AuthError
@@ -316,6 +317,12 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 hor = horizons.compute_horizons(chart, dt)
                 topic = security.clean_text(body.get("topic"), 20, "career")
                 return self._send_json({"deep_dive": guide.topic_deep_dive(chart, hor, topic)})
+
+            if p == "/api/reading":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                dt = security.validate_date_str(body.get("date") or datetime.date.today().isoformat())
+                chart = engine.compute_chart(prof)
+                return self._send_json({"reading": astro_deep.deep_reading(chart, dt)})
 
             if p == "/api/match":
                 if not body.get("profile_a") or not body.get("profile_b"):

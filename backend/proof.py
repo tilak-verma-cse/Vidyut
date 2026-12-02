@@ -13,6 +13,7 @@ import swisseph as swe
 import engine
 import guide
 import horizons
+import astro_deep
 
 PROOF_CATS = {
     "twist": "Sudden Turning Points / Plot Twists",
@@ -219,6 +220,9 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
             if sat_h_moon in (12, 1, 2, 8) or sat_tight_moon or sat_tight_sun:
                 c2 += 24
                 sigs.append(f"Saturn in house {sat_h_moon} from natal Moon (Sade Sati / Ashtama pressure)")
+            if jup_h_moon == 8:
+                c2 += 14
+                sigs.append("Jupiter 8th from Moon (Ashtama Guru — extra friction & delays)")
             if pluto_hard:
                 c2 += 12
                 sigs.append("Pluto hard aspect testing core resilience")
@@ -234,9 +238,9 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
             if good_kp >= 2 or ad_lord in ("Jupiter", "Venus"):
                 c1 += 14 + good_kp * 5
                 sigs.append(f"Chapter {md_lord}-{ad_lord} opens growth houses (2/5/9/10/11)")
-            if jup_h_moon in (2, 5, 7, 9, 11) or jup_h_lag in (1, 5, 9, 10, 11):
+            if jup_h_moon in (2, 5, 7, 9, 11) or (jup_h_lag in (1, 5, 9, 10, 11) and jup_h_moon not in (8, 12)):
                 c2 += 22
-                sigs.append(f"Jupiter blessing Sector {jup_h_lag} (and house {jup_h_moon} from Moon)")
+                sigs.append(f"Jupiter blessing House {jup_h_lag} (and house {jup_h_moon} from Moon)")
             if bazi_support and not day_clash:
                 c3 += 18
                 sigs.append(f"BaZi balancing elements active ({ay_gz['stem_elem']}/{am_gz['stem_elem']})")
@@ -327,28 +331,33 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
     return results
 
 
-def _describe_window(cat, top_res):
-    md, ad = top_res["md"], top_res["ad"]
+def _build_specific_narrative(cat, r, fr, win_str):
+    md, ad = r["md"], r["ad"]
+    ad_r = fr["roles"].get(ad, {})
+    ad_owns = ad_r.get("owns") or [1]
+    ad_h = ad_r.get("house") or 1
+    domain = astro_deep.HOUSE_THEMES.get(ad_h, "core priorities")
+    top_sig = r["signals"][0] if r["signals"] else "multi-system alignment"
     if cat == "twist":
-        return ("Unexpected Plot Twist",
-                f"A sharp gear-change around your {md}-{ad} chapter shift and outer-planet alignment—plans likely pivoted suddenly rather than drifting gradually.")
+        return (f"Plot Twist ({win_str})",
+                f"During {md}–{ad} ({ad} governs houses {' & '.join(map(str, ad_owns))} and sits in House {ad_h}: {domain}), {top_sig.lower()}. Expect a sudden external pivot rather than a slow drift.")
     if cat == "stress":
-        return ("Heavy Pressure & Reality Check",
-                f"Sustained mental or workload strain under {md}-{ad} and slow-planet pressure on your Moon/vitality sectors—felt like carrying extra weight.")
+        return (f"Heavy Pressure ({win_str})",
+                f"In {md}–{ad}, {ad} (House {ad_h}: {domain}) came under pressure from {top_sig.lower()}, creating heavier mental load or delays.")
     if cat == "win":
-        return ("Breakthrough & Momentum Surge",
-                f"Doors opened more easily as {md}-{ad} and Jupiter/BaZi support aligned—strong window for recognition, rewards, or a clear step up.")
+        return (f"Breakthrough Window ({win_str})",
+                f"During {md}–{ad}, {ad} (ruling houses {' & '.join(map(str, ad_owns))}) aligned with {top_sig.lower()}, opening smoother momentum in {domain}.")
     if cat == "love":
-        return ("Relationship Turning Point",
-                f"Heightened emotional or relationship activity—either a new attraction, deepening bond, or a decisive talk that clarified where things stood.")
+        return (f"Relationship Shift ({win_str})",
+                f"With {md}–{ad} active and {top_sig.lower()}, emotional focus turned toward {domain}—bringing either a new bond, a deeper commitment, or an honest turning point.")
     if cat == "move":
-        return ("Movement, Travel or Home Shift",
-                f"Restlessness, relocation, or a change in living/work environment triggered by {md}-{ad} and Traveling Horse / 4th-house transits.")
+        return (f"Move / Environment Shift ({win_str})",
+                f"{md}–{ad} combined with {top_sig.lower()}, stirring restlessness or a physical/routine shift around {domain}.")
     if cat == "career":
-        return ("Career & Money Pivot",
-                f"Noticeable shift in work direction, responsibility, or income flow as {md}-{ad} and career transits activated Sectors 2/10/11.")
-    return ("Energy Dip & Recharge Phase",
-            f"Lower physical stamina or mental fog under {md}-{ad}—a period that demanded slower pacing, sleep, and boundary protection.")
+        return (f"Career & Money Pivot ({win_str})",
+                f"During {md}–{ad}, {ad} (House {ad_h}: {domain}) + {top_sig.lower()} pushed a noticeable shift in work, studies, or income.")
+    return (f"Energy Dip ({win_str})",
+            f"Under {md}–{ad} and {top_sig.lower()}, physical stamina or sleep needed extra protection around {domain}.")
 
 
 def past_events(chart, categories=None, years_back=12, ref_date=None):
@@ -359,8 +368,9 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
     years_back = max(3, min(25, int(years_back or 12)))
     ref_dt = datetime.date.fromisoformat(ref_date) if ref_date else datetime.date.today()
     by = int(chart["profile"]["dob"].split("-")[0])
-    start_year = max(by + 5, ref_dt.year - years_back)
+    start_year = max(by + 10, ref_dt.year - years_back)
     end_dt = ref_dt - datetime.timedelta(days=30)
+    fr = astro_deep.functional_roles(chart)
 
     series = {c: [] for c in cats}
     cur_y, cur_m = start_year, 1
@@ -380,6 +390,7 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
         rows = series[c]
         n = len(rows)
         picked_peaks = []
+        picked_md_ad = set()
         candidates = sorted(
             [(i, r) for i, r in enumerate(rows) if r[3]["systems_agreed"] >= 2 and r[3]["score"] >= 38],
             key=lambda x: -(x[1][3]["systems_agreed"] * 14 + x[1][3]["score"]),
@@ -387,7 +398,11 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
         for idx, r in candidates:
             if any(abs(idx - p) < 7 for p in picked_peaks):
                 continue
+            md_ad_key = (c, r[3]["md"], r[3]["ad"])
+            if md_ad_key in picked_md_ad:
+                continue
             picked_peaks.append(idx)
+            picked_md_ad.add(md_ad_key)
             lo = max(0, idx - 1)
             hi = min(n - 1, idx + 1)
             if lo > 0 and rows[lo - 1][3]["score"] >= r[3]["score"] * 0.78:
@@ -397,7 +412,7 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
             s_dt = datetime.date(rows[lo][0], rows[lo][1], 1)
             e_dt = datetime.date(rows[hi][0], rows[hi][1], 1)
             win_str = f"{s_dt.strftime('%b %Y')} – {e_dt.strftime('%b %Y')}" if lo != hi else s_dt.strftime("%b %Y")
-            headline, felt = _describe_window(c, r[3])
+            headline, felt = _build_specific_narrative(c, r[3], fr, win_str)
             windows.append({
                 "id": f"{c}-{r[0]:04d}-{r[1]:02d}",
                 "category": c,
@@ -441,7 +456,17 @@ def reverse_date_check(chart, target_date_str):
     ranked = sorted(all_cats, key=lambda c: -(pts[c]["systems_agreed"] * 14 + pts[c]["score"]))
     p_cat = ranked[0]
     p_res = pts[p_cat]
-    headline, felt = _describe_window(p_cat, p_res)
+    fr = astro_deep.functional_roles(chart)
+    headline, felt = _build_specific_narrative(p_cat, p_res, fr, target_date_str)
+    ad_h = (fr["roles"].get(p_res["ad"]) or {}).get("house") or 1
+    domain_hit = f"House {ad_h}: {astro_deep.HOUSE_THEMES.get(ad_h, 'core priorities').capitalize()}"
+    quiet_cat = ranked[-1]
+    probably_not = f"Probably NOT primarily about {PROOF_CATS[quiet_cat].lower()}."
+    scenarios = [
+        f"A noticeable moment around {astro_deep.HOUSE_THEMES.get(ad_h, 'daily plans')}.",
+        p_res["signals"][0] if p_res["signals"] else "A subtle chapter shift.",
+        f"Overall day energy was {day_data['score']}/100 ({day_data.get('day_officer', '')} day).",
+    ]
 
     secondary = []
     for sc in ranked[1:3]:
@@ -460,8 +485,11 @@ def reverse_date_check(chart, target_date_str):
         "primary": {
             "category": p_cat,
             "label": PROOF_CATS[p_cat],
+            "domain_hit": domain_hit,
             "match_pct": min(97, max(42, p_res["score"] + p_res["systems_agreed"] * 5)),
             "plain_guess": felt,
+            "likely_scenarios": scenarios,
+            "probably_not": probably_not,
             "systems_agreed": p_res["systems_agreed"],
             "badges": p_res["badges"],
             "signals": p_res["signals"][:4],

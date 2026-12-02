@@ -267,7 +267,7 @@ def test_http_security_and_routes():
             method="POST",
         ), timeout=5).read())
         assert chat_res["backend_used"] == "vidyut-core-engine"
-        assert "Daily Voltage" in chat_res["reply"]
+        assert len(chat_res["reply"]) > 100
 
         ctx_res = json.loads(urllib.request.urlopen(urllib.request.Request(
             base + "/api/chat-context",
@@ -432,6 +432,17 @@ def test_proof_family_decision_suite(chart):
 
     cks = proof.checkin_stats(tc, [{"date": "2026-12-01", "felt": "great"}, {"date": "2026-12-02", "felt": "normal"}])
     assert cks["total"] == 2 and len(cks["per_system"]) == 3
+
+    import astro_deep
+    dr = astro_deep.deep_reading(tc, "2026-12-02")
+    assert len(dr["sections"]) == 6 and all(len(s["paragraphs"]) >= 2 for s in dr["sections"])
+    assert any(y["name"] == "Gajakesari Yoga" for y in dr["hero"]["yogas"])
+    texts = [p["what_it_felt_like"] for p in pe["predictions"]]
+    assert len(texts) == len(set(texts)), "Duplicate past_events descriptions!"
+    assert rv["primary"].get("domain_hit") and rv["primary"].get("probably_not")
+    ai_chap = chatbot.ask_chatbot("Explain my active life chapter", tc, backend="vidyut-core", ref_date="2026-12-02")
+    assert "Apex Spark" not in ai_chap["reply"] and "Minggu" not in ai_chap["reply"]
+
     print(f"PASS test_proof_family_decision_suite (past={pe_ms:.0f}ms, rectify={rc_ms:.0f}ms)")
 
 

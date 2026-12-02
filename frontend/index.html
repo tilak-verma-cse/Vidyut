@@ -3,61 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Vidyut — Multi-System Celestial Observatory &amp; AI Guide</title>
+<title>Vidyut — Personal Astrology &amp; Timing</title>
 <link rel="stylesheet" href="/css/vidyut.css">
 <link rel="stylesheet" href="/css/trust.css">
 <script src="/config.js"></script>
 </head>
 <body>
 <div class="app-layout">
-  <!-- PERSISTENT LEFT OBSERVATORY RAIL -->
   <aside id="sidebar" class="sidebar">
-    <div class="brand-box" onclick="VidyutApp.go('overview')">
+    <div class="brand-box" onclick="VidyutApp.go('today')">
       <svg width="38" height="38" viewBox="0 0 42 42" aria-hidden="true">
         <circle cx="21" cy="21" r="19" fill="#FFFDF7" stroke="#1d2026" stroke-width="2.4"/>
         <path d="M23 7 L12 23 H21 L18 35 L30 19 H21 Z" fill="#FBBC04" stroke="#1d2026" stroke-width="2" stroke-linejoin="round"/>
       </svg>
       <div>
         <div class="brand-wordmark"><span>V</span><span>i</span><span>d</span><span>y</span><span>u</span><span>t</span></div>
-        <div class="brand-sub">Celestial Observatory</div>
+        <div class="brand-sub">Vedic · KP · BaZi</div>
       </div>
     </div>
 
-    <div class="mode-switch" role="group" aria-label="Observatory Mode">
-      <button type="button" id="mode-simple-btn" onclick="VidyutApp.setUiMode('simple')">Everyday</button>
-      <button type="button" id="mode-pro-btn" onclick="VidyutApp.setUiMode('pro')">Full Observatory</button>
-    </div>
-
-    <div class="nav-section-label">Plain-Speak Tools</div>
+    <div class="nav-section-label">Menu</div>
     <nav class="nav-list">
-      <button class="nav-btn" data-route="luck" onclick="VidyutApp.go('luck')"><span class="nav-dot" style="background:var(--yellow)"></span>Luck of the Day</button>
-      <button class="nav-btn" data-route="proof" onclick="VidyutApp.go('proof')"><span class="nav-dot" style="background:var(--red)"></span>Prove It (Test Chart)</button>
-      <button class="nav-btn" data-route="family" onclick="VidyutApp.go('family')"><span class="nav-dot" style="background:var(--purple)"></span>Family Circle</button>
-      <button class="nav-btn" data-route="decision" onclick="VidyutApp.go('decision')"><span class="nav-dot" style="background:var(--green)"></span>Decision Helper</button>
-      <button class="nav-btn" data-route="checkin" onclick="VidyutApp.go('checkin')"><span class="nav-dot" style="background:var(--blue)"></span>My Accuracy Log</button>
-      <button class="nav-btn" data-route="topics" onclick="VidyutApp.go('topics')"><span class="nav-dot" style="background:var(--blue)"></span>Life Deep Dive</button>
-      <button class="nav-btn" data-route="match" onclick="VidyutApp.go('match')"><span class="nav-dot" style="background:var(--red)"></span>Compatibility</button>
-      <button class="nav-btn" data-route="bestday" onclick="VidyutApp.go('bestday')"><span class="nav-dot" style="background:var(--green)"></span>Best Day Finder</button>
-      <button class="nav-btn" data-route="group" onclick="VidyutApp.go('group')"><span class="nav-dot" style="background:var(--purple)"></span>Group Match</button>
-      <button class="nav-btn" data-route="timeline" onclick="VidyutApp.go('timeline')"><span class="nav-dot" style="background:var(--blue)"></span>Life Timeline</button>
-      <button class="nav-btn" data-route="calendar" onclick="VidyutApp.go('calendar')"><span class="nav-dot" style="background:var(--yellow)"></span>Auspicious Calendar</button>
-      <button class="nav-btn" data-route="learn" onclick="VidyutApp.go('learn')"><span class="nav-dot" style="background:var(--green)"></span>Start Here &amp; Glossary</button>
-    </nav>
-
-    <div class="nav-section-label pro-section">Pulse Windows</div>
-    <nav class="nav-list pro-section">
-      <button class="nav-btn" data-route="overview" onclick="VidyutApp.go('overview')"><span class="nav-dot" style="background:var(--yellow)"></span>Command Deck</button>
-      <button class="nav-btn" data-route="today" onclick="VidyutApp.go('today')"><span class="nav-dot" style="background:var(--green)"></span>Daily Voltage</button>
-      <button class="nav-btn" data-route="planner" onclick="VidyutApp.go('planner')"><span class="nav-dot" style="background:var(--blue)"></span>Wave &amp; Calendar</button>
-      <button class="nav-btn" data-route="yearly" onclick="VidyutApp.go('yearly')"><span class="nav-dot" style="background:var(--purple)"></span>Annual Orbit</button>
-    </nav>
-
-    <div class="nav-section-label pro-section">Deep Blueprint</div>
-    <nav class="nav-list pro-section">
-      <button class="nav-btn" data-route="charts" onclick="VidyutApp.go('charts')"><span class="nav-dot" style="background:var(--red)"></span>Sky Blueprints</button>
-      <button class="nav-btn" data-route="timelines" onclick="VidyutApp.go('timelines')"><span class="nav-dot" style="background:var(--blue)"></span>Life Chapters</button>
-      <button class="nav-btn" data-route="time-machine" onclick="VidyutApp.go('time-machine')"><span class="nav-dot" style="background:var(--yellow)"></span>Epoch Scanner</button>
-      <button class="nav-btn" data-route="ai-guide" onclick="VidyutApp.go('ai-guide')"><span class="nav-dot" style="background:var(--green)"></span>Copilot Studio</button>
+      <button class="nav-btn" data-route="today" onclick="VidyutApp.go('today')"><span class="nav-dot" style="background:var(--yellow)"></span>Today &amp; Timing</button>
+      <button class="nav-btn" data-route="reading" onclick="VidyutApp.go('reading')"><span class="nav-dot" style="background:var(--blue)"></span>My Deep Reading</button>
+      <button class="nav-btn" data-route="proof" onclick="VidyutApp.go('proof')"><span class="nav-dot" style="background:var(--red)"></span>Prove It</button>
+      <button class="nav-btn" data-route="people" onclick="VidyutApp.go('people')"><span class="nav-dot" style="background:var(--purple)"></span>Love &amp; Family</button>
+      <button class="nav-btn" data-route="ai" onclick="VidyutApp.go('ai')"><span class="nav-dot" style="background:var(--green)"></span>AI Guide</button>
+      <button class="nav-btn" data-route="pro" onclick="VidyutApp.go('pro')"><span class="nav-dot" style="background:var(--ink)"></span>Pro Charts</button>
     </nav>
 
     <div class="sidebar-footer">
@@ -67,7 +39,6 @@
     </div>
   </aside>
 
-  <!-- RIGHT MAIN COLUMN -->
   <div class="main-col">
     <header class="topbar">
       <div class="topbar-left">
@@ -96,46 +67,32 @@
       <div id="wake-banner" class="wake-banner" style="display:none;"></div>
       <div id="page-root">
         <div class="card yellow">
-          <h2>Initializing Vidyut Observatory...</h2>
-          <p class="sub">Calibrating multi-layer celestial voltages across all 8 observatory engines.</p>
+          <h2>Loading your chart...</h2>
+          <p class="sub">Calculating planetary positions with Swiss Ephemeris.</p>
         </div>
       </div>
     </main>
   </div>
 </div>
 
-<!-- PERSISTENT DOCKED AI COPILOT DRAWER -->
-<section id="copilot-drawer" class="copilot-drawer" aria-label="Vidyut AI Copilot">
+<!-- CLEAN COPILOT DRAWER -->
+<section id="copilot-drawer" class="copilot-drawer" aria-label="Vidyut AI Guide">
   <div class="copilot-head">
-    <div style="display:flex; align-items:center; gap:8px;">
-      <strong>Vidyut AI Copilot</strong>
-      <span data-webllm-status class="pill">Ready on demand</span>
-    </div>
+    <strong>Vidyut AI Guide</strong>
     <div style="display:flex; gap:6px;">
-      <button class="btn sm" onclick="VidyutApp.go('ai-guide'); VidyutApp.toggleCopilot(false);">Full Studio</button>
+      <button class="btn sm" onclick="VidyutApp.clearChat()">New Chat</button>
+      <button class="btn sm" onclick="VidyutApp.go('ai'); VidyutApp.toggleCopilot(false);">Full View</button>
       <button class="btn sm" onclick="VidyutApp.toggleCopilot(false)">&times;</button>
     </div>
   </div>
-  <div style="padding:8px 10px; border-bottom:1.5px dashed var(--dot); display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
-    <select data-ai-backend onchange="VidyutAI.setBackend(this.value)" style="width:auto; flex:1; min-width:160px; font-size:12px;">
-      <option value="webllm">Browser WebLLM (Free GPU)</option>
-      <option value="vidyut-core">Core Engine (Instant)</option>
-      <option value="vidyut-llm">Server LLM (Optional)</option>
-    </select>
-    <select data-webllm-model onchange="VidyutAI.setModel(this.value)" style="width:auto; flex:1; min-width:140px; font-size:12px;">
-      <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC">Qwen2.5 1.5B</option>
-      <option value="Qwen2.5-0.5B-Instruct-q4f16_1-MLC">Qwen2.5 0.5B</option>
-    </select>
-    <button data-webllm-load class="btn sm green" type="button" onclick="VidyutAI.preload()">Load</button>
-  </div>
   <div id="copilot-feed" class="chat-feed"></div>
   <form class="chat-compose" onsubmit="VidyutApp.submitChat(event, 'copilot')">
-    <input id="copilot-input" type="text" placeholder="Ask about this chart, timing, or year..." autocomplete="off">
+    <input id="copilot-input" type="text" placeholder="Ask about today, career, love, or any year..." autocomplete="off">
     <button class="btn sm blue" type="submit">Send</button>
   </form>
 </section>
 
-<!-- SMART BIRTH PROFILE MODAL (CITY ATLAS + GEOCODING) -->
+<!-- BIRTH PROFILE MODAL -->
 <div id="profile-modal" class="modal-bg">
   <div class="modal">
     <div class="card-head">
@@ -143,47 +100,42 @@
       <button class="btn sm" onclick="VidyutApp.closeModals()">&times;</button>
     </div>
     <label>Full Name</label>
-    <input id="p-name" placeholder="e.g. Aarav Sharma">
-
+    <input id="p-name" placeholder="e.g. Tilak Verma">
     <div class="row2">
       <div><label>Birth Date</label><input id="p-date" type="date" value="2000-01-01"></div>
       <div><label>Birth Time (24h)</label><input id="p-time" type="time" step="1" value="12:00:00"></div>
     </div>
-
-    <label>Birth City Finder (Type any Indian or Global city, then pick)</label>
+    <label>Birth City (type to search or Lookup Web)</label>
     <div style="display:flex; gap:6px;">
-      <input id="p-city-search" placeholder="Search city e.g. Jaipur, Narnaul, London..." oninput="VidyutApp.filterCities(this.value)">
+      <input id="p-city-search" placeholder="Search city e.g. Narnaul, Delhi, Mumbai..." oninput="VidyutApp.filterCities(this.value)">
       <button class="btn sm blue" type="button" onclick="VidyutApp.geocodeOnline()">Lookup Web</button>
     </div>
     <div id="city-results" class="city-results"></div>
-
-    <label>Selected Place Label</label>
+    <label>Selected Place</label>
     <input id="p-place" value="New Delhi, India">
-
     <div class="row2">
       <div><label>Timezone (UTC offset hrs)</label><input id="p-tz" type="number" step="0.25" value="5.5"></div>
-      <div><label>Gender (Direction / Wind Engine)</label><select id="p-gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
+      <div><label>Gender</label><select id="p-gender"><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select></div>
     </div>
     <div class="row2">
       <div><label>Latitude (+N / -S)</label><input id="p-lat" type="number" step="0.0001" value="28.6139"></div>
       <div><label>Longitude (+E / -W)</label><input id="p-lon" type="number" step="0.0001" value="77.2090"></div>
     </div>
-
     <div style="display:flex; gap:8px; margin-top:16px;">
-      <button class="btn blue" style="flex:1;" onclick="VidyutApp.saveProfile()">Calculate All 8 Systems &amp; Save</button>
+      <button class="btn blue" style="flex:1;" onclick="VidyutApp.saveProfile()">Calculate &amp; Save</button>
       <button class="btn" onclick="VidyutApp.closeModals()">Cancel</button>
     </div>
   </div>
 </div>
 
-<!-- SUPABASE CLOUD SYNC MODAL -->
+<!-- CLOUD SYNC MODAL -->
 <div id="auth-modal" class="modal-bg">
   <div class="modal">
     <div class="card-head">
       <h2>Cloud Sync (Supabase Auth + RLS)</h2>
       <button class="btn sm" onclick="VidyutApp.closeModals()">&times;</button>
     </div>
-    <p class="sub mb-16">Sign in to sync profiles, chats, and calibration notes across devices under strict per-user Postgres Row-Level Security.</p>
+    <p class="sub mb-16">Sign in to sync profiles across devices under per-user Postgres Row-Level Security.</p>
     <div id="auth-form">
       <label>Email</label><input id="auth-email" type="email" placeholder="you@example.com">
       <label>Password (leave blank for Magic Link)</label><input id="auth-pass" type="password" placeholder="Min 6 characters">
@@ -195,14 +147,11 @@
     </div>
     <div id="auth-signed" style="display:none;">
       <p id="auth-user-email" style="font-weight:800; margin-bottom:12px;"></p>
-      <button class="btn red" onclick="VidyutApp.supaSignOut()">Sign Out (Switch to Guest Mode)</button>
+      <button class="btn red" onclick="VidyutApp.supaSignOut()">Sign Out (Guest Mode)</button>
     </div>
     <div id="auth-msg" class="sub" style="margin-top:10px;"></div>
   </div>
 </div>
-
-<!-- TAP/CLICK GLOSSARY POPOVER -->
-<div id="gl-popover" role="dialog" aria-live="polite"></div>
 
 <!-- SHARE CARD STUDIO MODAL -->
 <div id="share-modal" class="modal-bg">
@@ -233,10 +182,7 @@
 
 <script src="/js/cities.js"></script>
 <script src="/js/charts-svg.js"></script>
-<script src="/js/webllm.js"></script>
-<script src="/js/app.js"></script>
-<script src="/js/guide.js"></script>
-<script src="/js/guide2.js"></script>
-<script src="/js/trust.js"></script>
+<script src="/js/vidyut.js"></script>
+<script src="/js/pages.js"></script>
 </body>
 </html>
