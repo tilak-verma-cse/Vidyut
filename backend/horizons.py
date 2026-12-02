@@ -14,14 +14,14 @@ import engine
 
 TARABALA_NAMES = [
     (1, "Mirror Spark (Self & Focus)", 0),
-    (2, "Windfall Flow (Growth & Ease)", 10),
+    (2, "Windfall Flow (Growth & Ease)", 8),
     (3, "Crosswind Alert (Friction & Pacing)", -8),
-    (4, "Safe Harbor (Comfort & Recharge)", 9),
+    (4, "Safe Harbor (Comfort & Recharge)", 6),
     (5, "Speed-Bump Beat (Patience & Check)", -7),
-    (6, "Mastery Flow (Execution & Wins)", 11),
+    (6, "Mastery Flow (Execution & Wins)", 9),
     (7, "Low-Battery Dip (Rest & Protect)", -11),
-    (8, "Ally Current (Support & Teamwork)", 9),
-    (0, "Super-Ally Surge (Peak Synergy)", 12),
+    (8, "Ally Current (Support & Teamwork)", 7),
+    (0, "Super-Ally Surge (Peak Synergy)", 10),
 ]
 
 DAY_OFFICERS = [
@@ -47,6 +47,7 @@ TIAN_YI_NOBLE = {
 CHANDRABALA_FAV = {1, 3, 6, 7, 10, 11}
 CHANDRABALA_NEUT = {2, 5, 9}
 _HORIZON_CACHE = {}
+_DAY_CACHE = {}
 
 
 def _sun_rise_set(year, month, day, lat, lon, alt, tz):
@@ -99,6 +100,13 @@ def _moon_phase_label(elong_deg):
 def _compute_single_day(chart, dt_obj):
     """Compute Daily Panchanga, Muhurta, Horas, Tarabala, Chandrabala, SAV, BaZi & Cosmic Score."""
     prof = chart["profile"]
+    dk = (
+        prof["dob"], prof["time"], prof["tz"], prof["lat"],
+        prof["lon"], prof.get("alt", 300.0), prof["gender"], dt_obj.isoformat(),
+    )
+    if dk in _DAY_CACHE:
+        return copy.deepcopy(_DAY_CACHE[dk])
+
     para = chart["parashari"]
     bazi = chart["bazi"]
     tz, lat, lon = prof["tz"], prof["lat"], prof["lon"]
@@ -169,22 +177,23 @@ def _compute_single_day(chart, dt_obj):
     bazi_pts = 0
     if d_gz["stem_elem"] in bazi["useful_gods"] or d_gz["branch_elem"] in bazi["useful_gods"]:
         bazi_tags.append(f"Balancing Element ({d_gz['stem_elem']}/{d_gz['branch_elem']})")
-        bazi_pts += 8
+        bazi_pts += 6
     if d_gz["branch"] in TIAN_YI_NOBLE.get(bazi["day_stem"], ()):
         bazi_tags.append("Mentor Aid Active")
-        bazi_pts += 6
+        bazi_pts += 4
     if (d_gz["branch"] - bazi["day_branch"]) % 12 == 6:
         bazi_tags.append("Day Tempo Friction")
         bazi_pts -= 9
     elif (d_gz["branch"] + bazi["day_branch"]) % 12 == 1:
         bazi_tags.append("Pairwise Flow Link")
-        bazi_pts += 7
+        bazi_pts += 5
     elif d_gz["branch"] != bazi["day_branch"] and (d_gz["branch"] - bazi["day_branch"]) % 4 == 0:
         bazi_tags.append("Triple Element Sync")
-        bazi_pts += 5
+        bazi_pts += 4
     if (d_gz["branch"] - bazi["year_branch"]) % 12 == 6:
         bazi_tags.append("Year Tempo Friction")
-        bazi_pts -= 5
+        bazi_pts -= 4
+    bazi_pts = max(-12, min(12, bazi_pts))
 
     # Tight Tropical inner-planet transits (<= 2 deg)
     natal_trp = chart["hellenistic"]["ws_planets"]
@@ -200,10 +209,11 @@ def _compute_single_day(chart, dt_obj):
                     transit_pts += pts if tp != "Mars" or aname in ("flow", "spark") else -2
 
     # Compute Daily Vidyut Charge (0..100) + Transparent Breakdown
-    cb_pts = 11 if chandrabala_h in CHANDRABALA_FAV else (3 if chandrabala_h in CHANDRABALA_NEUT else (-12 if chandrabala_h == 8 else -5))
-    sav_pts = round((sav_bindus - 28) * 1.4)
-    clamped_tr = max(-8, min(8, transit_pts))
-    score = int(max(22, min(96, round(60 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_pts * 0.5 + clamped_tr))))
+    cb_pts = 8 if chandrabala_h in CHANDRABALA_FAV else (1 if chandrabala_h in CHANDRABALA_NEUT else (-12 if chandrabala_h == 8 else -6))
+    sav_pts = max(-8, min(10, round((sav_bindus - 28) * 1.2)))
+    officer_adj = round(officer_pts * 0.4, 1)
+    clamped_tr = max(-7, min(7, transit_pts))
+    score = int(max(20, min(95, round(50 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_adj + clamped_tr))))
 
     if score >= 74:
         vibe = "Peak Charge"
@@ -227,15 +237,15 @@ def _compute_single_day(chart, dt_obj):
     if bazi["useful_gods"]:
         dos.append(f"Lean into Balancing Elements ({', '.join(bazi['useful_gods'][:2])})")
 
-    return {
+    out = {
         "date": dt_obj.isoformat(),
         "weekday": engine.WEEKDAYS[dow],
         "vara_lord": vara_lord,
         "score": score,
         "vibe": vibe,
         "score_breakdown": {
-            "baseline": 60, "tarabala": tara_pts, "chandrabala": cb_pts,
-            "sav": sav_pts, "bazi": bazi_pts, "officer": round(officer_pts * 0.5, 1),
+            "baseline": 50, "tarabala": tara_pts, "chandrabala": cb_pts,
+            "sav": sav_pts, "bazi": bazi_pts, "officer": officer_adj,
             "transits": clamped_tr,
         },
         "sunrise": engine.jd_to_datetime_str(sr, tz).split(" ")[1][:5],
@@ -250,7 +260,7 @@ def _compute_single_day(chart, dt_obj):
         "moon_illum_pct": illum_pct,
         "sun_sign": sid["Sun"]["sign_name"],
         "panchanga": {
-            "tithi": tithi_str, "nakshatra": f"{m_nak['name']} P{m_nak['pada']}",
+            "tithi": tithi_str, "tithi_num": tithi_idx + 1, "nakshatra": f"{m_nak['name']} P{m_nak['pada']}",
             "yoga": yoga_name, "karana": karana,
         },
         "moon_sign": sid["Moon"]["sign_name"],
@@ -267,6 +277,10 @@ def _compute_single_day(chart, dt_obj):
         "dos": dos,
         "watch_outs": watch,
     }
+    if len(_DAY_CACHE) >= 4096:
+        _DAY_CACHE.clear()
+    _DAY_CACHE[dk] = out
+    return copy.deepcopy(out)
 
 
 def _find_lunations_in_month(year, month, tz):

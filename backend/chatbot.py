@@ -15,6 +15,7 @@ from collections import Counter
 
 import engine
 import horizons
+import guide
 
 MONTH_MAP = {
     "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
@@ -236,6 +237,48 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
     g = para["grahas"]
 
     sections = []
+    if any(k in q for k in ("explain what this part", "simple everyday words", "in simple words")):
+        m_q = re.search(r'"([^"]+)"', query)
+        card_txt = (m_q.group(1) if m_q else query).lower()
+        d = hor_info["daily"]
+        w = hor_info["weekly"]
+        y = hor_info["yearly"]
+        luck_now = guide.luck_of_day(chart, hor_info, "overall")
+        meanings = []
+        if any(t in card_txt for t in ("apex spark", "static drift", "dawn focus", "routine flow", "slow check", "power windows", "muhurta")):
+            meanings.append(f"- **Power Windows:** *Apex Spark* (`{d['abhijit_muhurta']}`) is the strongest midday slot to launch or ask for something important. *Static Drift* (`{d['rahu_kalam']}`) is better kept for routine work rather than signing big deals.")
+        if any(t in card_txt for t in ("today", "moon", "tithi", "charge", "star beat", "mind sync")):
+            meanings.append(f"- **Today's Sky Mood:** Today's overall luck score is **{luck_now['score']}/100 ({luck_now['headline']})**. Your Moon flow is in **{d['moon_sign']}** (Sector {d['moon_house_lagna']}), with best hour `{luck_now['lucky']['time']}`.")
+        if any(t in card_txt for t in ("week", "peak day", "recharge day")):
+            meanings.append(f"- **Weekly Wave:** Your strongest day this week is **{w['best_day']['weekday']}** (`{w['best_day']['date']}`, {w['best_day']['score']}/100) — save big meetings for then.")
+        if any(t in card_txt for t in ("chapter", "major arc", "sub-arc", "10-yr wind", "spotlight")):
+            mv = hor_info["monthly"]["vimshottari_start"]
+            meanings.append(f"- **Life Chapter:** You are currently in **{mv['md']}-{mv['ad']}-{mv['pd']}**, which sets the multi-year background theme, while **Sector {y['hellenistic_bday']['profection_house']}** is your main spotlight for {y['year']}.")
+        if any(t in card_txt for t in ("orbit", "focus zone", "solar reset", "element")):
+            meanings.append(f"- **Year & Elements:** Your **{y['year']} Focus Zone** (`{y['muntha']}`) shows where life events cluster this year. Your balancing elements are **{', '.join(bazi['useful_gods'])}**.")
+        if any(t in card_txt for t in ("battery", "circuit", "compass", "rising", "core mind", "sector")):
+            meanings.append(f"- **Blueprint Wiring:** **{para['lagna']['sign_name']}** is how you come across (`Rising Anchor`), **{para['rashi']['sign_name']}** is your emotional instinct (`Core Mind`), and **{hd['type']} ({hd['authority']})** is how you make your best decisions.")
+        if not meanings:
+            meanings.append(f"- **What this means:** This card summarizes one layer of your personal sky for **{prof['name']}**. Right now your daily score is **{luck_now['score']}/100 ({luck_now['headline']})**, best hour is `{luck_now['lucky']['time']}`, and main focus sector this year is **Sector {y['hellenistic_bday']['profection_house']}**.")
+        sections.append(
+            "### Plain-English Breakdown\n" + "\n".join(meanings) +
+            "\n\n### Practical Takeaway\n"
+            f"- **Best move today:** {luck_now['habits'][0] if luck_now['habits'] else 'Focus on one priority during your best hour.'}\n"
+            f"- **Timing tip:** Use `{luck_now['lucky']['time']}` for important talks and avoid big risks during `{luck_now['lucky']['avoid_time']}`."
+        )
+        return "\n\n".join(sections) + f"\n\n*Grounded in `Vidyut Core Engine` (plain-English card explainer).*"
+
+    if any(k in q for k in ("luck", "lucky", "best hour", "best time", "avoid today")):
+        matched = True
+        lk = guide.luck_of_day(chart, hor_info, "overall")
+        sections.append(
+            f"### Luck of the Day (`{lk['date']}`, {lk['weekday']})\n"
+            f"- **Score:** **{lk['score']}/100 — {lk['headline']}** ({lk['advice']})\n"
+            f"- **Best Time to Act:** `{lk['lucky']['time']}` | **Avoid Starting Things:** `{lk['lucky']['avoid_time']}`\n"
+            f"- **Lucky Extras:** Colour **{lk['lucky']['color']}**, Number **{lk['lucky']['number']}**, Direction **{lk['lucky']['direction']}**\n"
+            f"- **Small Habit:** {lk['habits'][0] if lk['habits'] else 'Keep a steady pace.'}"
+        )
+
     if any(k in q for k in ("today", "daily", "week", "weekly", "month", "monthly", "year", "yearly", "forecast", "horoscope", "pulse", "orbit", "voltage")):
         sections.append(format_horizons_block(hor_info))
 

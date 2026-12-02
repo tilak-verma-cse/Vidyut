@@ -100,6 +100,7 @@ def test_security_unit():
     assert "https://fonts.googleapis.com" in csp
     assert "https://fonts.gstatic.com" in csp
     assert "https://nominatim.openstreetmap.org" in csp
+    assert "blob:" in csp
 
     # Invalid calendar date -> ValidationError
     try:
@@ -305,6 +306,20 @@ def test_http_security_and_routes():
 
         r_samp = json.loads(urllib.request.urlopen(base + "/api/sample-chart?date=2027-06-15", timeout=5).read())
         assert r_samp["horizons"]["daily"]["date"] == "2027-06-15"
+
+        topic_res = json.loads(urllib.request.urlopen(urllib.request.Request(
+            base + "/api/topic",
+            data=json.dumps({"topic": "career", "date": "2026-12-02"}).encode(),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        ), timeout=5).read())
+        assert topic_res["deep_dive"]["topic"] == "career"
+
+        try:
+            urllib.request.urlopen(base + "/api/me/profiles/123/timeline", timeout=5)
+            raise AssertionError("Expected 401 on /api/me/profiles/123/timeline without JWT")
+        except urllib.error.HTTPError as e:
+            assert e.code == 401
         print(f"PASS test_http_security_and_routes (port {port})")
     finally:
         srv.shutdown()
@@ -355,7 +370,27 @@ def test_guide_luck_and_match(chart):
     assert len(tl["events"]) == 2 and tl["insights"]
     assert guide.confidence(chart)["level"] in ("High", "Approximate")
     assert guide.luck_of_day(chart, hor)["habits"]
-    print("PASS test_guide_luck_and_match")
+
+    # Recalibrated score distribution across 31 days + _DAY_CACHE hit speed
+    scores_31 = [horizons._compute_single_day(chart, _d.date(2026, 12, 1) + _d.timedelta(days=i))["score"] for i in range(31)]
+    mean_s = sum(scores_31) / len(scores_31)
+    assert 42 <= mean_s <= 72, f"Unexpected 31-day mean score: {mean_s:.1f}"
+    t0 = time.perf_counter()
+    horizons._compute_single_day(chart, _d.date(2026, 12, 1))
+    day_cache_ms = (time.perf_counter() - t0) * 1000.0
+    assert day_cache_ms < 2.0, f"Expected _DAY_CACHE hit < 2ms, got {day_cache_ms:.2f}ms"
+
+    # Manglik, shared_days, best_days 'why', 6-topic deep dive, & plain-English card explainer
+    assert M.get("manglik") and M["manglik"]["verdict"] in ("Clear", "Note", "Mutually Balanced")
+    assert len(M.get("shared_days", [])) == 5
+    assert all(b.get("why") for b in bd["best"])
+    for tp in ("career", "love", "money", "health", "study", "relocation"):
+        dd = guide.topic_deep_dive(chart, hor, tp)
+        assert 25 <= dd["strength_score"] <= 95 and len(dd["actions"]) == 3
+    card_exp = chatbot.ask_chatbot('In very simple everyday words, explain what this part of my chart means: "Apex Spark: 11:53–12:35"', chart, backend="vidyut-core", ref_date="2026-12-02")
+    assert "Plain-English Breakdown" in card_exp["reply"]
+
+    print(f"PASS test_guide_luck_and_match (31d mean={mean_s:.1f}, day_cache={day_cache_ms:.2f}ms)")
 
 
 if __name__ == "__main__":

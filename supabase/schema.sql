@@ -69,3 +69,28 @@ create policy "feedback_own_all" on public.calibration_feedback
   for all to authenticated
   using ((select auth.uid()) = user_id)
   with check ((select auth.uid()) = user_id);
+
+
+create table if not exists public.timeline_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  profile_id uuid not null references public.profiles(id) on delete cascade,
+  event_date date not null,
+  title text not null,
+  kind text not null default 'neutral' check (kind in ('good', 'hard', 'change', 'neutral')),
+  created_at timestamptz not null default now()
+);
+
+create index if not exists idx_timeline_events_user_profile on public.timeline_events (user_id, profile_id, event_date);
+create index if not exists idx_timeline_events_profile_id on public.timeline_events (profile_id);
+
+alter table public.timeline_events enable row level security;
+
+revoke all on public.timeline_events from anon;
+grant select, insert, delete on public.timeline_events to authenticated;
+
+drop policy if exists "timeline_own_all" on public.timeline_events;
+create policy "timeline_own_all" on public.timeline_events
+  for all to authenticated
+  using ((select auth.uid()) = user_id)
+  with check ((select auth.uid()) = user_id);

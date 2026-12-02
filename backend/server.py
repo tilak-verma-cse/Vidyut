@@ -123,7 +123,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
             if not ok:
                 self._send_json({"error": "Chat rate limit exceeded (20/min)."}, 429, {"Retry-After": ra})
                 return False
-        elif path in ("/api/chart", "/api/horizons", "/api/date", "/api/luck", "/api/match", "/api/bestday", "/api/plan", "/api/group", "/api/timeline", "/api/calendar"):
+        elif path in ("/api/chart", "/api/horizons", "/api/date", "/api/luck", "/api/match", "/api/bestday", "/api/plan", "/api/group", "/api/timeline", "/api/calendar", "/api/topic"):
             ok, ra = LIMITER.check(f"calc:{ip}", 30, 60)
             if not ok:
                 self._send_json({"error": "Calculation rate limit exceeded (30/min)."}, 429, {"Retry-After": ra})
@@ -181,6 +181,21 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 tok = self._require_token()
                 pid = p.split("/")[4]
                 return self._send_json({"messages": STORE.list_messages(tok, pid)})
+            if p.startswith("/api/me/profiles/") and p.endswith("/timeline"):
+                tok = self._require_token()
+                pid = p.split("/")[4]
+                return self._send_json({"events": STORE.list_timeline_events(tok, pid)})
+            if p.startswith("/api/me/profiles/") and p.endswith("/timeline"):
+                tok = self._require_token()
+                pid = p.split("/")[4]
+                ev_dt = security.validate_date_str(body.get("event_date"))
+                title = security.clean_text(body.get("title"), 80)
+                if not title:
+                    raise security.ValidationError("Event title is required.")
+                kind = security.clean_text(body.get("kind"), 10, "neutral")
+                saved = STORE.add_timeline_event(tok, pid, ev_dt, title, kind)
+                return self._send_json({"event": saved}, 201)
+
             if p == "/api/me/feedback":
                 tok = self._require_token()
                 return self._send_json({"feedback": STORE.list_feedback(tok)})
@@ -202,6 +217,11 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 pid = p[len("/api/me/profiles/"):]
                 STORE.delete_profile(tok, pid)
                 return self._send_json({"deleted": pid})
+            if p.startswith("/api/me/timeline/"):
+                tok = self._require_token()
+                eid = p[len("/api/me/timeline/"):]
+                STORE.delete_timeline_event(tok, eid)
+                return self._send_json({"deleted": eid})
             return self._send_json({"error": "Not found"}, 404)
         except AuthError as e:
             return self._send_json({"error": str(e)}, 401)
@@ -286,13 +306,22 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 rel = security.clean_text(body.get("relation"), 16, "friend")
                 return self._send_json({"group": guide.group_matrix(charts, rel)})
 
+            if p == "/api/topic":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                dt = security.validate_date_str(body.get("date") or datetime.date.today().isoformat())
+                chart = engine.compute_chart(prof)
+                hor = horizons.compute_horizons(chart, dt)
+                topic = security.clean_text(body.get("topic"), 20, "career")
+                return self._send_json({"deep_dive": guide.topic_deep_dive(chart, hor, topic)})
+
             if p == "/api/match":
                 if not body.get("profile_a") or not body.get("profile_b"):
                     raise security.ValidationError("Both people are required.")
                 pa = security.validate_profile(body["profile_a"])
                 pb = security.validate_profile(body["profile_b"])
                 rel = security.clean_text(body.get("relation"), 16, "romantic")
-                return self._send_json({"match": guide.compatibility(engine.compute_chart(pa), engine.compute_chart(pb), rel)})
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"match": guide.compatibility(engine.compute_chart(pa), engine.compute_chart(pb), rel, ref_date=ref_dt)})
 
             if p in ("/api/chat", "/api/chat-context"):
                 c_in = security.validate_chat_payload(body)
@@ -352,6 +381,17 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 STORE.add_message(tok, pid, "user", q_txt)
                 saved = STORE.add_message(tok, pid, "assistant", a_txt, b_used, dates)
                 return self._send_json({"saved": saved}, 201)
+
+            if p.startswith("/api/me/profiles/") and p.endswith("/timeline"):
+                tok = self._require_token()
+                pid = p.split("/")[4]
+                ev_dt = security.validate_date_str(body.get("event_date"))
+                title = security.clean_text(body.get("title"), 80)
+                if not title:
+                    raise security.ValidationError("Event title is required.")
+                kind = security.clean_text(body.get("kind"), 10, "neutral")
+                saved = STORE.add_timeline_event(tok, pid, ev_dt, title, kind)
+                return self._send_json({"event": saved}, 201)
 
             if p == "/api/me/feedback":
                 tok = self._require_token()

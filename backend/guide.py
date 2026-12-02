@@ -14,12 +14,12 @@ CATEGORIES = ["overall", "love", "money", "career", "health", "travel", "study"]
 # Bonus/penalty from where today's Moon sits relative to your rising sign (house 1-12)
 HOUSE_BONUS = {
     "overall": {},
-    "love":   {5: 8, 7: 9, 11: 6, 1: 3, 8: -6, 12: -7, 6: -5},
-    "money":  {2: 9, 11: 9, 9: 5, 5: 4, 8: -5, 12: -8, 6: -3},
-    "career": {10: 9, 11: 6, 6: 4, 1: 5, 3: 3, 12: -6, 8: -6, 4: -2},
-    "health": {1: 8, 6: 3, 3: 3, 8: -8, 12: -7, 5: -2},
-    "travel": {3: 7, 9: 9, 12: 4, 11: 3, 4: -4, 8: -7, 6: -3},
-    "study":  {4: 6, 5: 9, 9: 8, 2: 4, 3: 3, 8: -5, 12: -5},
+    "love":   {5: 6, 7: 7, 11: 5, 1: 3, 8: -6, 12: -6, 6: -4},
+    "money":  {2: 7, 11: 7, 9: 4, 5: 3, 8: -5, 12: -7, 6: -3},
+    "career": {10: 7, 11: 5, 6: 4, 1: 4, 3: 3, 12: -5, 8: -6, 4: -2},
+    "health": {1: 6, 6: 3, 3: 3, 8: -7, 12: -6, 5: -2},
+    "travel": {3: 6, 9: 7, 12: 3, 11: 3, 4: -4, 8: -6, 6: -3},
+    "study":  {4: 5, 5: 7, 9: 6, 2: 3, 3: 3, 8: -5, 12: -5},
 }
 CAT_LABEL = {"overall": "Overall", "love": "Love & Relationships", "money": "Money",
              "career": "Career & Work", "health": "Health & Energy", "travel": "Travel",
@@ -75,7 +75,7 @@ def _tier(score):
 
 def cat_score(day, cat):
     base = day.get("score", 55)
-    return _clamp(base + HOUSE_BONUS.get(cat, {}).get(day.get("moon_house_lagna"), 0))
+    return _clamp(base + HOUSE_BONUS.get(cat, {}).get(day.get("moon_house_lagna"), 0), 12, 96)
 
 
 def luck_of_day(chart, hor, category="overall"):
@@ -85,24 +85,8 @@ def luck_of_day(chart, hor, category="overall"):
     score = cat_score(d, category)
     headline, advice = _tier(score)
 
-    # best planetary hour for the chosen focus, never overlapping the "avoid" slot
-    def _mins(w):
-        try:
-            a, b = w.replace("-", "\u2013").split("\u2013")
-            f = lambda t: int(t[:2]) * 60 + int(t[3:5])
-            return f(a.strip()), f(b.strip())
-        except Exception:
-            return None
-    avoid = _mins(d.get("rahu_kalam") or "")
-    def clear(h):
-        w = _mins(h.get("window", ""))
-        return not (avoid and w and w[0] < avoid[1] and avoid[0] < w[1])
-    best = None
-    for pref in HORA_PREF[category]:
-        best = next((h for h in d.get("horas", []) if h.get("planet") == pref and clear(h)), None)
-        if best:
-            break
-    lucky_time = f"{best['window']} ({best['planet']} hour)" if best else d.get("abhijit_muhurta")
+    bt = _best_time(d, category)
+    lucky_time = f"{bt['window']} ({bt['planet']} hour)" if bt.get("planet") else bt.get("window")
 
     br = d.get("score_breakdown", {}) or {}
     drivers = []
@@ -153,9 +137,26 @@ NAKS = ["Ashwini", "Bharani", "Krittika", "Rohini", "Mrigashira", "Ardra", "Puna
 YONI = ["Horse", "Elephant", "Sheep", "Serpent", "Serpent", "Dog", "Cat", "Sheep", "Cat", "Rat", "Rat",
         "Cow", "Buffalo", "Tiger", "Buffalo", "Tiger", "Deer", "Deer", "Dog", "Monkey", "Mongoose",
         "Monkey", "Lion", "Horse", "Lion", "Cow", "Elephant"]
-YONI_ENEMY = {frozenset(p) for p in [("Cow", "Tiger"), ("Elephant", "Lion"), ("Horse", "Buffalo"),
-                                     ("Dog", "Deer"), ("Serpent", "Mongoose"), ("Monkey", "Sheep"),
-                                     ("Cat", "Rat")]}
+YONI_NAMES = ["Horse", "Elephant", "Sheep", "Serpent", "Dog", "Cat", "Rat",
+              "Cow", "Buffalo", "Tiger", "Deer", "Monkey", "Mongoose", "Lion"]
+# Full 14x14 classical Yoni compatibility matrix (4=same, 3=friendly, 2=neutral, 1=unfriendly, 0=enemy)
+YONI_MAT = [
+    [4, 2, 2, 3, 2, 2, 2, 1, 0, 1, 3, 2, 2, 1],  # Horse
+    [2, 4, 3, 3, 2, 2, 2, 2, 3, 1, 2, 3, 2, 0],  # Elephant
+    [2, 3, 4, 2, 1, 2, 1, 3, 3, 1, 2, 0, 3, 1],  # Sheep
+    [3, 3, 2, 4, 2, 1, 1, 1, 1, 2, 2, 2, 0, 2],  # Serpent
+    [2, 2, 1, 2, 4, 2, 1, 2, 2, 1, 0, 2, 1, 1],  # Dog
+    [2, 2, 2, 1, 2, 4, 0, 2, 2, 1, 3, 3, 2, 1],  # Cat
+    [2, 2, 1, 1, 1, 0, 4, 2, 2, 2, 2, 2, 1, 2],  # Rat
+    [1, 2, 3, 1, 2, 2, 2, 4, 3, 0, 3, 2, 2, 1],  # Cow
+    [0, 3, 3, 1, 2, 2, 2, 3, 4, 1, 2, 2, 2, 1],  # Buffalo
+    [1, 1, 1, 2, 1, 1, 2, 0, 1, 4, 1, 1, 2, 1],  # Tiger
+    [3, 2, 2, 2, 0, 3, 2, 3, 2, 1, 4, 2, 2, 1],  # Deer
+    [2, 3, 0, 2, 2, 3, 2, 2, 2, 1, 2, 4, 3, 2],  # Monkey
+    [2, 2, 3, 0, 1, 2, 1, 2, 2, 2, 2, 3, 4, 2],  # Mongoose
+    [1, 0, 1, 2, 1, 1, 2, 1, 1, 1, 1, 2, 2, 4],  # Lion
+]
+YONI_IDX = {n: i for i, n in enumerate(YONI_NAMES)}
 DEVA = {0, 4, 6, 7, 12, 16, 21, 26}
 RAKSHASA = {2, 8, 9, 13, 15, 17, 18, 22, 23}
 NADI = {}
@@ -202,8 +203,18 @@ def _moon_info(chart):
     m = chart["parashari"]["grahas"]["Moon"]
     lon = m["lon"] % 360
     nak = int(lon // (360 / 27)) % 27
+    pada = int((lon % (360 / 27)) // (360 / 108)) + 1
     sign = int(lon // 30) % 12
-    return {"nak": nak, "sign": sign, "nak_name": NAKS[nak], "sign_name": SIGNS[sign]}
+    deg = lon % 30
+    return {"nak": nak, "pada": pada, "sign": sign, "deg": deg, "nak_name": NAKS[nak], "sign_name": SIGNS[sign]}
+
+
+def _vashya_cat(sign, deg):
+    if sign == 8:  # Sagittarius: 0-15 Human, 15-30 Quadruped
+        return 1 if deg < 15.0 else 0
+    if sign == 9:  # Capricorn: 0-15 Quadruped, 15-30 Water
+        return 0 if deg < 15.0 else 2
+    return VASHYA_OF_SIGN[sign]
 
 
 def _maitri(la, lb):
@@ -231,39 +242,50 @@ def ashtakoota(ca, cb):
     rows = []
 
     va, vb = VARNA_OF_SIGN[a["sign"]], VARNA_OF_SIGN[b["sign"]]
-    rows.append(("Varna", "Work-style & ego fit", 1, 1 if va == vb else .5))
+    rows.append(("Varna", "Work-style & ego fit", 1, 1 if va == vb else .5, ""))
 
-    vs = (VASHYA_M[VASHYA_OF_SIGN[a["sign"]]][VASHYA_OF_SIGN[b["sign"]]] +
-          VASHYA_M[VASHYA_OF_SIGN[b["sign"]]][VASHYA_OF_SIGN[a["sign"]]]) / 2
-    rows.append(("Vashya", "Who leads, who follows", 2, vs))
+    vca, vcb = _vashya_cat(a["sign"], a["deg"]), _vashya_cat(b["sign"], b["deg"])
+    vs = (VASHYA_M[vca][vcb] + VASHYA_M[vcb][vca]) / 2
+    rows.append(("Vashya", "Who leads, who follows", 2, vs, ""))
 
     def good(x, y):
         return (((y - x) % 27) + 1) % 9 not in (3, 5, 7)
     tara = 1.5 * good(a["nak"], b["nak"]) + 1.5 * good(b["nak"], a["nak"])
-    rows.append(("Tara", "Luck & health of the pairing", 3, tara))
+    rows.append(("Tara", "Luck & health of the pairing", 3, tara, ""))
 
     ya, yb = YONI[a["nak"]], YONI[b["nak"]]
-    ys = 4 if ya == yb else (0 if frozenset((ya, yb)) in YONI_ENEMY else 2)
-    rows.append(("Yoni", "Physical & instinctive chemistry", 4, ys))
+    ys = YONI_MAT[YONI_IDX[ya]][YONI_IDX[yb]]
+    rows.append(("Yoni", "Physical & instinctive chemistry", 4, ys, f"{ya} & {yb}"))
 
-    rows.append(("Graha Maitri", "Mental friendship", 5,
-                 _maitri(SIGN_LORD[a["sign"]], SIGN_LORD[b["sign"]])))
+    maitri_pts = _maitri(SIGN_LORD[a["sign"]], SIGN_LORD[b["sign"]])
+    rows.append(("Graha Maitri", "Mental friendship", 5, maitri_pts, ""))
 
     ga = "Deva" if a["nak"] in DEVA else ("Rakshasa" if a["nak"] in RAKSHASA else "Manushya")
     gb = "Deva" if b["nak"] in DEVA else ("Rakshasa" if b["nak"] in RAKSHASA else "Manushya")
-    gs = 6 if ga == gb else (5 if {ga, gb} == {"Deva", "Manushya"} else (1 if {ga, gb} == {"Deva", "Rakshasa"} else 0))
-    rows.append(("Gana", "Temperament match", 6, gs))
+    gs = 6 if ga == gb else (5 if {ga, gb} == {"Deva", "Manushya"} else (1 if {ga, gb} == {"Manushya", "Rakshasa"} else 0))
+    rows.append(("Gana", "Temperament match", 6, gs, f"{ga} & {gb}"))
 
     d = ((b["sign"] - a["sign"]) % 12) + 1
-    bad = (d in (2, 12, 5, 9, 6, 8))
-    rows.append(("Bhakoot", "Emotional flow, family & money together", 7, 0 if bad else 7))
+    bad_bhakoot = (d in (2, 12, 5, 9, 6, 8))
+    bhakoot_cancelled = bad_bhakoot and maitri_pts >= 4
+    bhakoot_pts = 7 if not bad_bhakoot else (3.5 if bhakoot_cancelled else 0)
+    bhakoot_note = "Cancelled by friendly sign lords" if bhakoot_cancelled else ""
+    rows.append(("Bhakoot", "Emotional flow, family & money together", 7, bhakoot_pts, bhakoot_note))
 
-    rows.append(("Nadi", "Health & genetic fit", 8, 0 if NADI[a["nak"]] == NADI[b["nak"]] else 8))
+    same_nadi = (NADI[a["nak"]] == NADI[b["nak"]])
+    nadi_cancelled = same_nadi and (
+        (a["sign"] == b["sign"] and a["nak"] != b["nak"]) or
+        (a["nak"] == b["nak"] and (a["sign"] != b["sign"] or a["pada"] != b["pada"]))
+    )
+    nadi_pts = 8 if not same_nadi else (4 if nadi_cancelled else 0)
+    nadi_note = "Cancelled (different Nakshatra/Pada/Sign)" if nadi_cancelled else ""
+    rows.append(("Nadi", "Health & genetic fit", 8, nadi_pts, nadi_note))
 
     total = sum(r[3] for r in rows)
-    table = [{"name": n, "meaning": m, "max": mx, "got": round(g, 1)} for n, m, mx, g in rows]
+    table = [{"name": n, "meaning": m, "max": mx, "got": round(g, 1), "note": nt} for n, m, mx, g, nt in rows]
     return {"total": round(total, 1), "max": 36, "table": table, "a": a, "b": b,
-            "yoni": (ya, yb), "gana": (ga, gb)}
+            "yoni": (ya, yb), "gana": (ga, gb),
+            "bhakoot_cancelled": bhakoot_cancelled, "nadi_cancelled": nadi_cancelled}
 
 
 def _bazi_score(ca, cb):
@@ -295,6 +317,39 @@ def _bazi_score(ca, cb):
             "element": (s_el, w_el, ea, eb)}
 
 
+def _manglik_single(chart):
+    g = chart["parashari"]["grahas"]
+    mars, jup, moon = g["Mars"], g["Jupiter"], g["Moon"]
+    h_lagna = mars["house"]
+    h_moon = ((mars["sign"] - moon["sign"]) % 12) + 1
+    active = (h_lagna in (1, 2, 4, 7, 8, 12)) or (h_moon in (1, 4, 7, 8, 12))
+    if not active:
+        return {"status": "No", "cancelled": False, "reason": "Mars is in a calm house"}
+    if mars["sign"] in (0, 7, 9):
+        return {"status": "Cancelled", "cancelled": True, "reason": f"Mars is strong in {mars['sign_name']} ({mars['dignity']})"}
+    jup_sep = ((jup["sign"] - mars["sign"]) % 12) + 1
+    if jup_sep in (1, 5, 7, 9):
+        return {"status": "Cancelled", "cancelled": True, "reason": "Jupiter aspects or joins Mars, softening the intensity"}
+    mild = (h_lagna == 2 and h_moon not in (1, 4, 7, 8, 12))
+    return {"status": "Mild" if mild else "Yes", "cancelled": False, "reason": f"Mars in house {h_lagna} from rising sign"}
+
+
+def _manglik_check(ca, cb):
+    ma, mb = _manglik_single(ca), _manglik_single(cb)
+    a_act = ma["status"] in ("Yes", "Mild")
+    b_act = mb["status"] in ("Yes", "Mild")
+    if a_act and b_act:
+        return {"a": ma, "b": mb, "verdict": "Mutually Balanced", "cancelled": True,
+                "note": "Both charts have active Mars placement — traditionally this cancels out and balances energy."}
+    if not a_act and not b_act:
+        return {"a": ma, "b": mb, "verdict": "Clear", "cancelled": False,
+                "note": "No active Manglik (Kuja Dosha) friction on either side."}
+    who = ca["profile"]["name"] if a_act else cb["profile"]["name"]
+    other = cb["profile"]["name"] if a_act else ca["profile"]["name"]
+    return {"a": ma, "b": mb, "verdict": "Note", "cancelled": False,
+            "note": f"{who} has an active Mars drive placement while {other} doesn't — patience with temper and shared decisions helps."}
+
+
 def _west_score(ca, cb):
     pa, pb = ca["hellenistic"]["ws_planets"], cb["hellenistic"]["ws_planets"]
     def el(lon):
@@ -310,7 +365,41 @@ def _west_score(ca, cb):
     sun = ok(el(pa["Sun"]["lon"]), el(pb["Sun"]["lon"]))
     moon = ok(el(pa["Moon"]["lon"]), el(pb["Moon"]["lon"]))
     cross = (ok(el(pa["Sun"]["lon"]), el(pb["Moon"]["lon"])) + ok(el(pa["Moon"]["lon"]), el(pb["Sun"]["lon"]))) / 2
+
+    chem_bonus, stab_bonus, mind_bonus = 0, 0, 0
+    highlights = []
+    pairs = [
+        ("Venus", "Mars", "chemistry", "Attraction & spark"),
+        ("Mars", "Venus", "chemistry", "Attraction & spark"),
+        ("Venus", "Venus", "chemistry", "Shared affection"),
+        ("Sun", "Venus", "chemistry", "Warmth & appreciation"),
+        ("Saturn", "Sun", "stability", "Long-term commitment"),
+        ("Saturn", "Moon", "stability", "Emotional steadiness"),
+        ("Jupiter", "Sun", "stability", "Growth & optimism"),
+        ("Jupiter", "Moon", "stability", "Emotional generosity"),
+        ("Mercury", "Mercury", "mind", "Easy communication"),
+        ("Sun", "Mercury", "mind", "Mental understanding"),
+    ]
+    for p1, p2, kind, desc in pairs:
+        if p1 not in pa or p2 not in pb:
+            continue
+        sep = _en.ang_sep(pa[p1]["lon"], pb[p2]["lon"])
+        for aname, ang, pts in [("aligns with", 0, 8), ("flows with", 120, 7), ("sparks", 60, 5), ("clashes with", 90, -6), ("opposes", 180, -5)]:
+            if abs(sep - ang) <= 6.0:
+                if kind == "chemistry":
+                    chem_bonus += pts
+                elif kind == "stability":
+                    stab_bonus += pts
+                else:
+                    mind_bonus += pts
+                highlights.append(f"{p1} {aname} {p2} ({desc})")
+                break
+
     return {"sun": sun, "moon": moon, "cross": cross,
+            "chem_bonus": max(-12, min(16, chem_bonus)),
+            "stab_bonus": max(-12, min(16, stab_bonus)),
+            "mind_bonus": max(-10, min(14, mind_bonus)),
+            "highlights": highlights[:4],
             "names": (SIGNS[int(pa["Sun"]["lon"] // 30) % 12], SIGNS[int(pb["Sun"]["lon"] // 30) % 12],
                       SIGNS[int(pa["Moon"]["lon"] // 30) % 12], SIGNS[int(pb["Moon"]["lon"] // 30) % 12])}
 
@@ -327,20 +416,44 @@ def _verdict(p):
     return "Challenging match", "Very different wiring. Possible, but it takes deliberate effort from both sides."
 
 
-def compatibility(ca, cb, relation="romantic"):
+def _shared_days(ca, cb, relation="romantic", ref_date=None):
+    start = _dt.date.fromisoformat(ref_date) if ref_date else _dt.date.today()
+    cat = "love" if relation == "romantic" else ("career" if relation == "business" else "overall")
+    rows = []
+    for i in range(21):
+        dt = start + _dt.timedelta(days=i)
+        da, db = _day(ca, dt), _day(cb, dt)
+        sa, sb = cat_score(da, cat), cat_score(db, cat)
+        comb = round((sa + sb) / 2.0 - abs(sa - sb) * 0.2)
+        bt = _best_time(da, cat)
+        rows.append((comb, {
+            "date": dt.isoformat(),
+            "weekday": da["weekday"],
+            "score": _clamp(comb, 10, 96),
+            "a_score": sa,
+            "b_score": sb,
+            "best_time": f"{bt['window']} ({bt['planet']})",
+            "avoid": da.get("rahu_kalam"),
+        }))
+    rows.sort(key=lambda x: -x[0])
+    return [r[1] for r in rows[:5]]
+
+
+def compatibility(ca, cb, relation="romantic", ref_date=None):
     if relation not in WEIGHTS:
         relation = "romantic"
     ak = ashtakoota(ca, cb)
     bz = _bazi_score(ca, cb)
     ws = _west_score(ca, cb)
+    mg = _manglik_check(ca, cb)
     kua_same = (ca["supporting"]["kua_group"] == cb["supporting"]["kua_group"])
     T = {r["name"]: r["got"] / r["max"] * 100 for r in ak["table"]}
 
     areas = {
         "emotional": .45 * T["Bhakoot"] + .25 * T["Graha Maitri"] + .30 * ws["moon"],
-        "mind": .35 * T["Graha Maitri"] + .25 * T["Gana"] + .20 * ws["sun"] + .20 * ws["cross"],
-        "chemistry": .40 * T["Yoni"] + .30 * T["Tara"] + .15 * bz["day"][0] + .15 * ws["cross"],
-        "stability": .30 * T["Nadi"] + .25 * T["Bhakoot"] + .25 * bz["year"][0] + .20 * bz["element"][0],
+        "mind": .35 * T["Graha Maitri"] + .25 * T["Gana"] + .20 * ws["sun"] + .20 * ws["cross"] + ws["mind_bonus"],
+        "chemistry": .40 * T["Yoni"] + .30 * T["Tara"] + .15 * bz["day"][0] + .15 * ws["cross"] + ws["chem_bonus"],
+        "stability": .30 * T["Nadi"] + .25 * T["Bhakoot"] + .25 * bz["year"][0] + .20 * bz["element"][0] + ws["stab_bonus"],
         "daily": .30 * (80 if kua_same else 55) + .30 * bz["element"][0] + .20 * T["Vashya"] + .20 * T["Varna"],
     }
     areas = {k: _clamp(v, 5, 98) for k, v in areas.items()}
@@ -383,13 +496,19 @@ def compatibility(ca, cb, relation="romantic"):
         flags.append("Moon signs sit in a tense position (Bhakoot). Watch money and family decisions together.")
     if bz["day"][0] <= 30:
         flags.append("Your inner-self animals clash in the Chinese system. Give each other space when tension rises.")
+    if mg["verdict"] == "Note":
+        flags.append(mg["note"])
 
     return {
         "relation": relation, "overall": overall, "headline": head, "summary": summ,
         "areas": [{"key": k, "label": AREA_LABEL[k], "score": v, "note": notes[k]} for k, v in areas.items()],
         "tips": tips, "flags": flags,
+        "manglik": mg,
+        "shared_days": _shared_days(ca, cb, relation, ref_date=ref_date),
         "systems": {
             "ashtakoota": {"score": ak["total"], "out_of": 36, "table": ak["table"],
+                           "bhakoot_cancelled": ak["bhakoot_cancelled"],
+                           "nadi_cancelled": ak["nadi_cancelled"],
                            "moons": [ak["a"]["nak_name"] + " / " + ak["a"]["sign_name"],
                                      ak["b"]["nak_name"] + " / " + ak["b"]["sign_name"]]},
             "bazi": {"day": bz["day"], "year": bz["year"], "element": bz["element"]},
@@ -443,24 +562,70 @@ def _day(chart, date):
     return _hz._compute_single_day(chart, date)
 
 
+def _eclipse_dates(start, days, tz):
+    eclipses = set()
+    months = {( (start + _dt.timedelta(days=i)).year, (start + _dt.timedelta(days=i)).month ) for i in range(days + 1)}
+    for yr, mo in months:
+        for _, jd in _hz._find_lunations_in_month(yr, mo, tz):
+            sid = _en.calc_positions(jd, sidereal=True, include_outer=False)
+            if _en.ang_sep(sid["Sun"]["lon"], sid["Rahu"]["lon"]) <= 15.0 or _en.ang_sep(sid["Sun"]["lon"], sid["Ketu"]["lon"]) <= 15.0:
+                dt_s = _en.jd_to_date_str(jd, tz)
+                base_d = _dt.date.fromisoformat(dt_s)
+                for off in (-1, 0, 1):
+                    eclipses.add((base_d + _dt.timedelta(days=off)).isoformat())
+    return eclipses
+
+
 def best_days(chart, purpose, start, days=30):
     if purpose not in PURPOSES:
         purpose = "business"
     label, cat = PURPOSES[purpose]
     days = max(7, min(int(days), 90))
+    tz = chart["profile"]["tz"]
+    auspicious_start = purpose in ("wedding", "business", "property", "vehicle", "travel", "launch", "talk")
+    rikta_check = purpose in ("wedding", "business", "property", "vehicle")
+    eclipses = _eclipse_dates(start, days, tz) if auspicious_start else set()
+
     rows = []
     for i in range(days):
         dt = start + _dt.timedelta(days=i)
         d = _day(chart, dt)
-        rows.append((cat_score(d, cat), dt, d))
+        s = cat_score(d, cat)
+        cautions = []
+        if auspicious_start:
+            if dt.isoformat() in eclipses:
+                s = _clamp(s - 22, 8, 95)
+                cautions.append("Eclipse window")
+            tnum = (d.get("panchanga") or {}).get("tithi_num")
+            if tnum == 30:
+                s = _clamp(s - 14, 8, 95)
+                cautions.append("Amavasya (New Moon)")
+            elif rikta_check and tnum in (4, 9, 14, 19, 24, 29):
+                s = _clamp(s - 8, 8, 95)
+                cautions.append("Rikta tithi")
+        rows.append((s, dt, d, cautions))
+
     top = sorted(rows, key=lambda r: -r[0])[:8]
     low = sorted(rows, key=lambda r: r[0])[:3]
+
     def pack(r):
-        s, dt, d = r
+        s, dt, d, cautions = r
         bt = _best_time(d, cat)
+        reasons = []
+        br = d.get("score_breakdown") or {}
+        if br.get("tarabala", 0) > 0:
+            reasons.append("friendly birth star")
+        if br.get("chandrabala", 0) > 0:
+            reasons.append("supportive Moon")
+        if br.get("bazi", 0) > 0:
+            reasons.append("matching element")
+        if not cautions and auspicious_start:
+            reasons.append("clear of eclipses")
+        why_txt = f"{', '.join(reasons[:2]).capitalize()} + {bt['planet']} hour" if reasons else f"{bt['planet']} hour"
         return {"date": dt.isoformat(), "weekday": d["weekday"], "score": s, "time": bt["window"],
                 "planet": bt["planet"], "avoid": d.get("rahu_kalam"), "moon_sign": d.get("moon_sign"),
-                "headline": _tier(s)[0]}
+                "headline": _tier(s)[0], "why": why_txt, "caution": ", ".join(cautions)}
+
     return {"purpose": purpose, "label": label, "category": CAT_LABEL[cat], "start": start.isoformat(),
             "days": days, "best": [pack(r) for r in sorted(top, key=lambda r: r[1])],
             "avoid": [pack(r) for r in sorted(low, key=lambda r: r[1])],
@@ -614,3 +779,89 @@ def confidence(chart):
     if not notes:
         notes.append("Birth details look precise, so results should be reliable.")
     return {"level": level, "notes": notes}
+
+
+TOPIC_CFG = {
+    "career": ("Career & Work", [10, 6, 1], "Amatyakaraka (AmK)",
+               ["Pick one high-value skill or deliverable and finish it before noon.",
+                "Use your best decision style rather than rushing under peer pressure.",
+                "Watch your strongest upcoming month on the wave for pitches or role shifts."]),
+    "love": ("Love & Marriage", [7, 5, 11], "Darakaraka (DK)",
+             ["Say what you feel directly instead of expecting your partner to guess.",
+              "Plan quality conversations during your shared high-luck days.",
+              "Notice your emotional rhythm and avoid big relationship talks when tired."]),
+    "money": ("Money & Wealth", [2, 11, 9], "Amatyakaraka (AmK)",
+              ["Review recurring expenses weekly and protect savings before new risks.",
+               "Lean into your balancing elements and supportive work hours for negotiations.",
+               "Avoid impulsive purchases or deals during Static Drift hours."]),
+    "health": ("Health & Energy", [1, 6, 8], "Atmakaraka (AK)",
+               ["Match your daily workload to your energy wave: push on green days, rest on low days.",
+                "Protect sleep consistency and hydration, especially during Recharge Mode days.",
+                "Use morning movement to clear restlessness before intense mental work."]),
+    "study": ("Study & Skill Growth", [5, 4, 9], "Atmakaraka (AK)",
+              ["Study in focused 25-minute blocks during Dawn Focus or Mercury hours.",
+               "Teach or summarize what you learn to lock it in.",
+               "Use high-charge days for exams, interviews, and presentations."]),
+    "relocation": ("Home, Travel & Relocation", [4, 9, 12], "Atmakaraka (AK)",
+                   ["Face or arrange your desk toward one of your favourable Kua directions.",
+                    "Book major trips on clear, high-luck travel days away from eclipse windows.",
+                    "Keep home routines calm and clutter-free to recharge faster."]),
+}
+
+
+def topic_deep_dive(chart, hor, topic="career"):
+    if topic not in TOPIC_CFG:
+        topic = "career"
+    label, houses, karaka_key, actions = TOPIC_CFG[topic]
+    para = chart["parashari"]
+    bz = chart["bazi"]
+    hd = chart["human_design"]
+    sup = chart["supporting"]
+    y = hor["yearly"]
+    m = hor["monthly"]
+
+    sav_vals = [para["sav_by_house"][h] for h in houses]
+    avg_sav = sum(sav_vals) / len(sav_vals)
+    pls = [f"{p} ({g['dignity']})" for p, g in para["grahas"].items() if g["house"] in houses]
+    dig_bonus = sum(6 if "Exalted" in x or "Own" in x else (-4 if "Debilitated" in x else 1) for x in pls)
+    strength = _clamp(50 + (avg_sav - 27) * 3.0 + dig_bonus, 25, 95)
+
+    karaka = (para["jaimini"]["chara_karakas"].get(karaka_key) or {}).get("planet", "Sun")
+    mv = m["vimshottari_start"]
+    spotlight_h = y["hellenistic_bday"]["profection_house"]
+    in_spotlight = spotlight_h in houses
+
+    wiring = [
+        f"Your primary sky zones for {label.lower()} average {avg_sav:.0f} battery points (28+ is strong)" +
+        (f", with {', '.join(pls[:3])} active there." if pls else "."),
+        f"Your key driver planet here is {karaka}, and your {bz['day_master']} element stays balanced with {', '.join(bz['useful_gods'][:2])}.",
+        f"You operate best as a {hd['type']} making choices via {hd['authority']}.",
+    ]
+    if topic == "relocation":
+        wiring.append(f"Your best compass directions are {', '.join(sup['favorable_directions'])}.")
+
+    cycle_status = "Active Spotlight" if in_spotlight else "Steady Build"
+    right_now = (
+        f"You are in the {mv['md']}-{mv['ad']}-{mv['pd']} life chapter, with {y['bazi']['da_yun']} as your 10-year wind. "
+        f"{y['year']} spotlights Sector {spotlight_h} ({cycle_status} for {label.lower()})."
+    )
+
+    curve = sorted(y.get("monthly_curve") or [], key=lambda x: -x["score"])[:3]
+    top_months = [f"{pt['month']} ({pt['score']}/100)" for pt in curve]
+    summary = (
+        f"Your {label.lower()} foundation scores {strength}/100 ({'strong' if strength >= 70 else 'steady' if strength >= 52 else 'needs care'}), "
+        f"and {y['year']} is a {cycle_status.lower()} year for it."
+    )
+
+    return {
+        "topic": topic,
+        "label": label,
+        "strength_score": strength,
+        "status": cycle_status,
+        "summary": summary,
+        "wiring": wiring,
+        "right_now": right_now,
+        "top_months": top_months,
+        "actions": actions,
+        "confidence": confidence(chart),
+    }

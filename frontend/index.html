@@ -22,16 +22,33 @@
       </div>
     </div>
 
-    <div class="nav-section-label">Pulse Windows</div>
+    <div class="mode-switch" role="group" aria-label="Observatory Mode">
+      <button type="button" id="mode-simple-btn" onclick="VidyutApp.setUiMode('simple')">Everyday</button>
+      <button type="button" id="mode-pro-btn" onclick="VidyutApp.setUiMode('pro')">Full Observatory</button>
+    </div>
+
+    <div class="nav-section-label">Plain-Speak Tools</div>
     <nav class="nav-list">
+      <button class="nav-btn" data-route="luck" onclick="VidyutApp.go('luck')"><span class="nav-dot" style="background:var(--yellow)"></span>Luck of the Day</button>
+      <button class="nav-btn" data-route="topics" onclick="VidyutApp.go('topics')"><span class="nav-dot" style="background:var(--blue)"></span>Life Deep Dive</button>
+      <button class="nav-btn" data-route="match" onclick="VidyutApp.go('match')"><span class="nav-dot" style="background:var(--red)"></span>Compatibility</button>
+      <button class="nav-btn" data-route="bestday" onclick="VidyutApp.go('bestday')"><span class="nav-dot" style="background:var(--green)"></span>Best Day Finder</button>
+      <button class="nav-btn" data-route="group" onclick="VidyutApp.go('group')"><span class="nav-dot" style="background:var(--purple)"></span>Group Match</button>
+      <button class="nav-btn" data-route="timeline" onclick="VidyutApp.go('timeline')"><span class="nav-dot" style="background:var(--blue)"></span>Life Timeline</button>
+      <button class="nav-btn" data-route="calendar" onclick="VidyutApp.go('calendar')"><span class="nav-dot" style="background:var(--yellow)"></span>Auspicious Calendar</button>
+      <button class="nav-btn" data-route="learn" onclick="VidyutApp.go('learn')"><span class="nav-dot" style="background:var(--green)"></span>Start Here &amp; Glossary</button>
+    </nav>
+
+    <div class="nav-section-label pro-section">Pulse Windows</div>
+    <nav class="nav-list pro-section">
       <button class="nav-btn" data-route="overview" onclick="VidyutApp.go('overview')"><span class="nav-dot" style="background:var(--yellow)"></span>Command Deck</button>
       <button class="nav-btn" data-route="today" onclick="VidyutApp.go('today')"><span class="nav-dot" style="background:var(--green)"></span>Daily Voltage</button>
       <button class="nav-btn" data-route="planner" onclick="VidyutApp.go('planner')"><span class="nav-dot" style="background:var(--blue)"></span>Wave &amp; Calendar</button>
       <button class="nav-btn" data-route="yearly" onclick="VidyutApp.go('yearly')"><span class="nav-dot" style="background:var(--purple)"></span>Annual Orbit</button>
     </nav>
 
-    <div class="nav-section-label">Deep Blueprint</div>
-    <nav class="nav-list">
+    <div class="nav-section-label pro-section">Deep Blueprint</div>
+    <nav class="nav-list pro-section">
       <button class="nav-btn" data-route="charts" onclick="VidyutApp.go('charts')"><span class="nav-dot" style="background:var(--red)"></span>Sky Blueprints</button>
       <button class="nav-btn" data-route="timelines" onclick="VidyutApp.go('timelines')"><span class="nav-dot" style="background:var(--blue)"></span>Life Chapters</button>
       <button class="nav-btn" data-route="time-machine" onclick="VidyutApp.go('time-machine')"><span class="nav-dot" style="background:var(--yellow)"></span>Epoch Scanner</button>
@@ -176,6 +193,36 @@
       <button class="btn red" onclick="VidyutApp.supaSignOut()">Sign Out (Switch to Guest Mode)</button>
     </div>
     <div id="auth-msg" class="sub" style="margin-top:10px;"></div>
+  </div>
+</div>
+
+<!-- TAP/CLICK GLOSSARY POPOVER -->
+<div id="gl-popover" role="dialog" aria-live="polite"></div>
+
+<!-- SHARE CARD STUDIO MODAL -->
+<div id="share-modal" class="modal-bg">
+  <div class="modal">
+    <div class="card-head">
+      <h2>Share Card Studio</h2>
+      <button class="btn sm" onclick="VidyutApp.closeModals()">&times;</button>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+      <div class="seg-tabs" id="share-fmt-tabs">
+        <button type="button" class="seg-tab active" data-fmt="square">Square (1:1)</button>
+        <button type="button" class="seg-tab" data-fmt="story">Story (9:16)</button>
+      </div>
+      <div class="seg-tabs" id="share-theme-tabs">
+        <button type="button" class="seg-tab active" data-theme="light">Sketchbook</button>
+        <button type="button" class="seg-tab" data-theme="dark">Midnight</button>
+      </div>
+    </div>
+    <div class="share-preview-wrap"><img id="share-preview-img" alt="Share preview"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn blue" id="share-dl-btn">Download PNG</button>
+      <button type="button" class="btn green" id="share-native-btn">Share</button>
+      <button type="button" class="btn yellow" id="share-copy-btn">Copy Text</button>
+    </div>
+    <div id="share-msg" class="sub" style="margin-top:8px;"></div>
   </div>
 </div>
 

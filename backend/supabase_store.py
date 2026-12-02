@@ -120,3 +120,29 @@ class SupabaseClient:
     def list_feedback(self, jwt_token):
         self.verify_user(jwt_token)
         return self._req("GET", f"{self.url}/rest/v1/calibration_feedback?select=*&order=created_at.desc&limit=50", jwt_token)
+
+
+    def list_timeline_events(self, jwt_token, pid):
+        self.verify_user(jwt_token)
+        return self._req(
+            "GET",
+            f"{self.url}/rest/v1/timeline_events?profile_id=eq.{urllib.parse.quote(pid)}&select=*&order=event_date.asc",
+            jwt_token,
+        )
+
+    def add_timeline_event(self, jwt_token, pid, event_date, title, kind="neutral"):
+        user = self.verify_user(jwt_token)
+        row = {
+            "user_id": user["id"],
+            "profile_id": pid,
+            "event_date": event_date,
+            "title": title[:80],
+            "kind": kind if kind in ("good", "hard", "change", "neutral") else "neutral",
+        }
+        res = self._req("POST", f"{self.url}/rest/v1/timeline_events", jwt_token, body=row, prefer="return=representation")
+        return res[0]
+
+    def delete_timeline_event(self, jwt_token, eid):
+        self.verify_user(jwt_token)
+        self._req("DELETE", f"{self.url}/rest/v1/timeline_events?id=eq.{urllib.parse.quote(eid)}", jwt_token)
+        return True

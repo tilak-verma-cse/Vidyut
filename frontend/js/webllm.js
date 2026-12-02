@@ -4,9 +4,9 @@ window.VidyutAI = (function () {
   let ENGINE = null;
   let LOADED_MODEL = null;
   let LOAD_PROMISE = null;
-  let SELECTED_BACKEND = (typeof navigator !== "undefined" && navigator.gpu) ? "webllm" : "vidyut-core";
+  let SELECTED_BACKEND = "vidyut-core";
   let SELECTED_MODEL = "Qwen2.5-1.5B-Instruct-q4f16_1-MLC";
-  let STATUS_TEXT = SELECTED_BACKEND === "webllm" ? "Ready on demand" : "No WebGPU — Core Engine";
+  let STATUS_TEXT = "Instant Core Ready";
 
   function esc(s) {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");

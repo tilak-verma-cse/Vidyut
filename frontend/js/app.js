@@ -7,7 +7,24 @@ window.VidyutApp = (function () {
   const GUEST_KEY = "vidyut_guest_profiles_v1";
   const AUTH_KEY = "vidyut_supa_session_v1";
   const NIGHT_KEY = "vidyut_night";
-  const ROUTES = ["overview", "today", "planner", "yearly", "charts", "timelines", "time-machine", "ai-guide"];
+  const MODE_KEY = "vidyut_ui_mode";
+  const PRO_ROUTES = ["overview", "today", "planner", "yearly", "charts", "timelines", "time-machine", "ai-guide"];
+  const ROUTES = ["luck", "topics", "match", "bestday", "group", "timeline", "calendar", "learn", ...PRO_ROUTES];
+  const EXTERNAL_ROUTES = {};
+
+  function registerRoute(name, fn) {
+    EXTERNAL_ROUTES[name] = fn;
+  }
+
+  function setUiMode(mode) {
+    const next = mode === "pro" ? "pro" : "simple";
+    localStorage.setItem(MODE_KEY, next);
+    document.body.classList.toggle("simple-mode", next === "simple");
+    const sb = document.getElementById("mode-simple-btn");
+    const pb = document.getElementById("mode-pro-btn");
+    if (sb) sb.classList.toggle("active", next === "simple");
+    if (pb) pb.classList.toggle("active", next === "pro");
+  }
 
   function localIsoDate(dtObj) {
     const d = dtObj || new Date();
@@ -63,11 +80,15 @@ window.VidyutApp = (function () {
 
   function routeFromHash() {
     const h = (window.location.hash || "").replace(/^#\/?/, "").split("?")[0];
-    return ROUTES.includes(h) ? h : "overview";
+    if (ROUTES.includes(h)) return h;
+    return (localStorage.getItem(MODE_KEY) || "simple") === "simple" ? "luck" : "overview";
   }
 
   function go(route) {
-    if (!ROUTES.includes(route)) route = "overview";
+    if (!ROUTES.includes(route)) route = "luck";
+    if (PRO_ROUTES.includes(route) && document.body.classList.contains("simple-mode")) {
+      setUiMode("pro");
+    }
     STATE.route = route;
     if (window.location.hash !== `#/${route}`) {
       history.replaceState(null, "", `#/${route}`);
@@ -89,10 +110,24 @@ window.VidyutApp = (function () {
 
   // ---------------- Resilient Fetch + Render Cold-Start Awakening ----------------
   async function apiJson(path, opts) {
-    const res = await fetch(apiUrl(path), opts);
-    const data = await res.json();
-    if (data && data.error) throw new Error(data.error);
-    return data;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await fetch(apiUrl(path), opts);
+        if ((res.status === 502 || res.status === 503) && attempt === 0) {
+          await new Promise((r) => setTimeout(r, 3500));
+          continue;
+        }
+        const data = await res.json();
+        if (data && data.error) throw new Error(data.error);
+        return data;
+      } catch (err) {
+        if (attempt === 0 && !String(err.message || "").includes("Invalid")) {
+          await new Promise((r) => setTimeout(r, 3500));
+          continue;
+        }
+        throw err;
+      }
+    }
   }
 
   async function refreshSessionIfNeeded() {
@@ -357,6 +392,37 @@ window.VidyutApp = (function () {
     }
   }
 
+  async function saveProfileObj(prof) {
+    await apiJson("/api/chart", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof),
+    });
+
+    if (STATE.session && STATE.session.access_token) {
+      if (STATE.editingId && STATE.editingId !== "sample") {
+        await authedJson(`/api/me/profiles/${encodeURIComponent(STATE.editingId)}`, { method: "DELETE" });
+      }
+      const created = await authedJson("/api/me/profiles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(prof),
+      });
+      if (created.error) throw new Error(created.error);
+      STATE.activeId = created.profile.id;
+    } else {
+      let arr = getGuestProfiles();
+      if (STATE.editingId) {
+        arr = arr.map((x) => (x.id === STATE.editingId ? { id: STATE.editingId, ...prof } : x));
+        STATE.activeId = STATE.editingId;
+      } else {
+        const id = "guest_" + Date.now();
+        arr.unshift({ id, ...prof });
+        STATE.activeId = id;
+      }
+      saveGuestProfiles(arr);
+    }
+    await loadProfiles();
+  }
+
   async function saveProfile() {
     const [y, m, d] = document.getElementById("p-date").value.split("-").map(Number);
     const tParts = (document.getElementById("p-time").value || "12:00:00").split(":").map(Number);
@@ -372,36 +438,8 @@ window.VidyutApp = (function () {
     };
 
     try {
-      // Validate via /api/chart first
-      await apiJson("/api/chart", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof),
-      });
-
-      if (STATE.session && STATE.session.access_token) {
-        if (STATE.editingId && STATE.editingId !== "sample") {
-          await authedJson(`/api/me/profiles/${encodeURIComponent(STATE.editingId)}`, { method: "DELETE" });
-        }
-        const created = await authedJson("/api/me/profiles", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(prof),
-        });
-        if (created.error) throw new Error(created.error);
-        STATE.activeId = created.profile.id;
-      } else {
-        let arr = getGuestProfiles();
-        if (STATE.editingId) {
-          arr = arr.map((x) => (x.id === STATE.editingId ? { id: STATE.editingId, ...prof } : x));
-          STATE.activeId = STATE.editingId;
-        } else {
-          const id = "guest_" + Date.now();
-          arr.unshift({ id, ...prof });
-          STATE.activeId = id;
-        }
-        saveGuestProfiles(arr);
-      }
+      await saveProfileObj(prof);
       closeModals();
-      await loadProfiles();
     } catch (err) {
       alert(err.message || "Could not validate birth profile.");
     }
@@ -821,7 +859,7 @@ window.VidyutApp = (function () {
         </div>
 
         <div class="card yellow">
-          <div class="card-kicker">Vidyut Charge Breakdown (Base 60 &rarr; ${d.score})</div>
+          <div class="card-kicker">Vidyut Charge Breakdown (Base ${br.baseline || 50} &rarr; ${d.score})</div>
           <p class="sub mb-16"><strong>5-Beat Sky Pulse:</strong> ${esc(d.panchanga.tithi)} &middot; ${esc(d.panchanga.nakshatra)} &middot; ${esc(d.panchanga.yoga)} Sync &middot; ${esc(d.panchanga.karana)} Gate</p>
           ${breakdownRows.map(([k, val]) => {
             const pct = Math.min(100, Math.abs(val) * 7);
@@ -1485,17 +1523,39 @@ window.VidyutApp = (function () {
     renderChatFeeds();
   }
 
+  function dismissOnboarding() {
+    localStorage.setItem("vidyut_onboard_dismissed", "1");
+    const el = document.querySelector(".onboard-banner");
+    if (el) el.remove();
+  }
+
   function renderCurrentPage() {
     const root = document.getElementById("page-root");
     if (!STATE.chart || !STATE.horizons) return;
-    if (STATE.route === "overview") renderOverview(root);
-    else if (STATE.route === "today") renderToday(root);
-    else if (STATE.route === "planner") renderPlanner(root);
-    else if (STATE.route === "yearly") renderYearly(root);
-    else if (STATE.route === "charts") renderCharts(root);
-    else if (STATE.route === "timelines") renderTimelines(root);
-    else if (STATE.route === "time-machine") renderTimeMachine(root);
-    else if (STATE.route === "ai-guide") renderAiStudio(root);
+    if (EXTERNAL_ROUTES[STATE.route]) {
+      EXTERNAL_ROUTES[STATE.route]();
+    } else {
+      if (STATE.route === "overview") renderOverview(root);
+      else if (STATE.route === "today") renderToday(root);
+      else if (STATE.route === "planner") renderPlanner(root);
+      else if (STATE.route === "yearly") renderYearly(root);
+      else if (STATE.route === "charts") renderCharts(root);
+      else if (STATE.route === "timelines") renderTimelines(root);
+      else if (STATE.route === "time-machine") renderTimeMachine(root);
+      else if (STATE.route === "ai-guide") renderAiStudio(root);
+      if (window.VidyutGuide && VidyutGuide.decoratePage) VidyutGuide.decoratePage(root, STATE.route);
+      if (window.VidyutGuide2 && VidyutGuide2.decorateCards) VidyutGuide2.decorateCards(root, STATE.route);
+    }
+    if (STATE.profiles.length === 0 && !localStorage.getItem("vidyut_onboard_dismissed") && !root.querySelector(".onboard-banner")) {
+      const ob = document.createElement("div");
+      ob.className = "onboard-banner";
+      ob.innerHTML = `<div><strong>Viewing Sample Person (2000-01-01, New Delhi).</strong> Add your own birth details to unlock your personal sky.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn sm blue" onclick="VidyutApp.openProfileModal(false)">+ Enter My Birth Details</button>
+          <button type="button" class="btn sm" onclick="VidyutApp.dismissOnboarding()">Preview with Sample</button>
+        </div>`;
+      root.insertBefore(ob, root.firstChild);
+    }
   }
 
   // ---------------- Boot & Auto-Awakening Loop ----------------
@@ -1534,11 +1594,13 @@ window.VidyutApp = (function () {
 
   (async function boot() {
     applyTheme(localStorage.getItem(NIGHT_KEY) === "1");
+    setUiMode(localStorage.getItem(MODE_KEY) || "simple");
     document.getElementById("ref-date").value = STATE.refDate;
     try { STATE.session = JSON.parse(localStorage.getItem(AUTH_KEY) || "null"); } catch {}
     updateAuthUi();
 
     STATE.route = routeFromHash();
+    if (PRO_ROUTES.includes(STATE.route)) setUiMode("pro");
     window.addEventListener("hashchange", () => go(routeFromHash()));
     document.querySelectorAll(".nav-btn").forEach((b) => {
       b.classList.toggle("active", b.getAttribute("data-route") === STATE.route);
@@ -1558,7 +1620,8 @@ window.VidyutApp = (function () {
   })();
 
   return {
-    go, toggleTheme, toggleMobileMenu,
+    go, toggleTheme, toggleMobileMenu, setUiMode, registerRoute, dismissOnboarding,
+    getState: () => STATE, apiJson, authedJson, saveProfileObj,
     openAuthModal, supaSignIn, supaSignUp, supaMagicLink, supaSignOut,
     selectProfile, openProfileModal, closeModals, filterCities, pickCity, geocodeOnline, saveProfile, deleteActiveProfile,
     stepDate, setDate, jumpToday, stepYear,

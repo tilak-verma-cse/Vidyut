@@ -20,7 +20,7 @@ SECURITY_HEADERS = {
         "worker-src 'self' blob:; "
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
         "font-src 'self' https://fonts.gstatic.com; "
-        "img-src 'self' data:; "
+        "img-src 'self' data: blob:; "
         "connect-src 'self' https://*.supabase.co https://*.onrender.com https://*.hf.space "
         "https://huggingface.co https://*.hf.co https://esm.run https://cdn.jsdelivr.net "
         "https://raw.githubusercontent.com https://nominatim.openstreetmap.org; "
