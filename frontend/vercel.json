@@ -9,8 +9,16 @@
       "destination": "/api/health"
     },
     {
-      "source": "/api/(?!chat$|health$)(.*)",
-      "destination": "https://vidyut-api-oyld.onrender.com/api/$1"
+      "source": "/api/chat",
+      "destination": "/api/chat"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/health"
+    },
+    {
+      "source": "/api/:path*",
+      "destination": "https://vidyut-api-oyld.onrender.com/api/:path*"
     }
   ]
 }
