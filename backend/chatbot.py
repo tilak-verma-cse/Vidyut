@@ -154,8 +154,8 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
         p = rv["primary"]
         out.append(
             f"### What Was Active on `{da['date']}`\n"
-            f"- **Main Theme:** {p['label']} — {p['plain_guess']}\n"
-            f"- **Life Chapter:** {rv['sky_snapshot']['chapter']} | **BaZi:** {rv['sky_snapshot']['bazi_year_month']}\n"
+            f"- **Main Theme:** {p['label']} ({p.get('domain_hit', '')}) — {p['plain_guess']}\n"
+            f"- **Life Chapter:** {rv['sky_snapshot']['chapter']} | **BaZi:** {rv['sky_snapshot']['bazi_year_month']} | **Mode:** {rv['sky_snapshot'].get('precision_mode', 'exact')}\n"
             f"- **Sky Signals:** {'; '.join(p['signals']) or rv['sky_snapshot']['day_summary']}"
         )
 
@@ -264,7 +264,7 @@ def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
         f"You are Vidyut, a warm, clear, plain-English astrologer speaking directly to {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
         "STRICT VIDYUT RULE: Speak like a smart, empathetic human—never dump raw JSON or robot telemetry. Never use made-up jargon like 'Apex Spark', 'Static Drift', 'Star Beat', 'Zone Battery', or 'Circuit Map'. Use real, simple English and cite the actual houses, planets, and dasha chapters below.",
         "",
-        f"Rising: {dr['hero']['rising']} | Moon: {dr['hero']['moon']} | Active Chapter: {dr['hero']['active_chapter']}",
+        f"Rising: {dr['hero']['rising']} | Moon: {dr['hero']['moon']} | Active Chapter: {dr['hero']['active_chapter']} | Precision: {dr['hero'].get('precision_mode', 'exact')}",
         "Key Yogas: " + "; ".join(f"{y['name']}: {y['plain']}" for y in dr["hero"]["yogas"]),
         "Live Transits: " + " | ".join(dr["transits"]),
         "",

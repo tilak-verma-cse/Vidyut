@@ -5,8 +5,11 @@ window.VidyutApp = (function () {
   const apiUrl = (p) => API_BASE + p;
 
   const GUEST_KEY = "vidyut_guest_profiles_v1";
+  const PREC_KEY = "vidyut_precision_v1";
   const AUTH_KEY = "vidyut_supa_session_v1";
   const NIGHT_KEY = "vidyut_night";
+  function getPrecMap() { try { return JSON.parse(localStorage.getItem(PREC_KEY) || "{}"); } catch { return {}; } }
+  function setPrec(id, val) { try { const m = getPrecMap(); m[id] = val; localStorage.setItem(PREC_KEY, JSON.stringify(m)); } catch {} }
   const ROUTES = ["today", "reading", "proof", "people", "ai", "pro"];
   const LEGACY_MAP = {
     luck: "today", decision: "today", bestday: "today", calendar: "today", planner: "today",
@@ -134,10 +137,11 @@ window.VidyutApp = (function () {
       pill.className = "pill green";
       const r = await authedJson("/api/me/profiles");
       if (r.error) { supaSignOut(); return; }
+      const pm = getPrecMap();
       STATE.profiles = (r.profiles || []).map((row) => {
         const [y, m, d] = row.dob.split("-").map(Number);
         const [hh, mm, ss] = row.birth_time.split(":").map(Number);
-        return { id: row.id, name: row.name, year: y, month: m, day: d, hour: hh, minute: mm, second: ss || 0, tz: row.tz, lat: row.lat, lon: row.lon, gender: row.gender, place: row.place };
+        return { id: row.id, name: row.name, year: y, month: m, day: d, hour: hh, minute: mm, second: ss || 0, tz: row.tz, lat: row.lat, lon: row.lon, gender: row.gender, place: row.place, birth_precision: pm[row.id] || "exact" };
       });
     } else {
       pill.textContent = "Local Guest Mode";
@@ -202,6 +206,7 @@ window.VidyutApp = (function () {
     document.getElementById("p-name").value = p.name;
     document.getElementById("p-date").value = `${p.year}-${pad(p.month)}-${pad(p.day)}`;
     document.getElementById("p-time").value = `${pad(p.hour)}:${pad(p.minute)}:${pad(p.second || 0)}`;
+    document.getElementById("p-precision").value = p.birth_precision || "exact";
     document.getElementById("p-tz").value = p.tz;
     document.getElementById("p-gender").value = p.gender || "male";
     document.getElementById("p-lat").value = p.lat;
@@ -252,10 +257,12 @@ window.VidyutApp = (function () {
       const created = await authedJson("/api/me/profiles", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(prof) });
       if (created.error) throw new Error(created.error);
       STATE.activeId = created.profile.id;
+      setPrec(STATE.activeId, prof.birth_precision || "exact");
     } else {
       let arr = getGuestProfiles();
       if (STATE.editingId) { arr = arr.map((x) => (x.id === STATE.editingId ? { id: STATE.editingId, ...prof } : x)); STATE.activeId = STATE.editingId; }
       else { const id = "guest_" + Date.now(); arr.unshift({ id, ...prof }); STATE.activeId = id; }
+      setPrec(STATE.activeId, prof.birth_precision || "exact");
       saveGuestProfiles(arr);
     }
     await loadProfiles();
@@ -268,8 +275,15 @@ window.VidyutApp = (function () {
       year: y, month: m, day: d, hour: tParts[0] || 0, minute: tParts[1] || 0, second: tParts[2] || 0,
       tz: parseFloat(document.getElementById("p-tz").value), lat: parseFloat(document.getElementById("p-lat").value), lon: parseFloat(document.getElementById("p-lon").value),
       gender: document.getElementById("p-gender").value, place: document.getElementById("p-place").value.trim(),
+      birth_precision: document.getElementById("p-precision").value || "exact",
     };
     try { await saveProfileObj(prof); closeModals(); } catch (err) { alert(err.message || "Could not validate birth profile."); }
+  }
+  async function applyRectifiedTime(hour, minute) {
+    if (STATE.activeId === "sample" || !STATE.activeProfileObj) return;
+    STATE.editingId = STATE.activeId;
+    const updated = { ...STATE.activeProfileObj, hour: Number(hour), minute: Number(minute), second: 0, birth_precision: "exact" };
+    await saveProfileObj(updated);
   }
   async function deleteActiveProfile() {
     if (STATE.activeId === "sample" || !confirm("Delete this birth profile?")) return;
@@ -481,7 +495,7 @@ window.VidyutApp = (function () {
   return {
     go, registerRoute, getState: () => STATE, apiJson, authedJson, esc, pad, mdToHtml, localIso,
     openShareStudio, downloadIcs, toggleTheme, toggleMobileMenu,
-    selectProfile, openProfileModal, closeModals, filterCities, pickCity, geocodeOnline, saveProfile, saveProfileObj, deleteActiveProfile,
+    selectProfile, openProfileModal, closeModals, filterCities, pickCity, geocodeOnline, saveProfile, saveProfileObj, applyRectifiedTime, deleteActiveProfile,
     openAuthModal, supaSignIn, supaSignUp, supaMagicLink, supaSignOut,
     stepDate, setDate, jumpToday, toggleCopilot, submitChat, askQuick, clearChat, renderChatFeeds,
   };

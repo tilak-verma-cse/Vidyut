@@ -55,6 +55,7 @@ SAMPLE_PROFILE = {
     "tz": 5.5, "lat": 28.6139, "lon": 77.2090, "alt": 216.0,
     "gender": "male",
     "place": "New Delhi, India",
+    "birth_precision": "exact",
 }
 
 
@@ -374,6 +375,55 @@ def planetary_dignity(p, sign):
     return "Neutral"
 
 
+COMBUST_ORB = {"Moon": 12.0, "Mars": 17.0, "Mercury": 14.0, "Jupiter": 11.0, "Venus": 10.0, "Saturn": 15.0}
+
+
+def dashamsha_sign(lon):
+    s = sign_of(lon)
+    part = int((norm360(lon) % 30.0) // 3.0)
+    return (s + part) % 12 if s % 2 == 0 else (s + 8 + part) % 12
+
+
+def vedic_aspects(planet, from_sign):
+    if planet == "Saturn":
+        offs = (2, 6, 9)
+    elif planet in ("Jupiter", "Rahu", "Ketu"):
+        offs = (4, 6, 8)
+    elif planet == "Mars":
+        offs = (3, 6, 7)
+    else:
+        offs = (6,)
+    return [(from_sign + o) % 12 for o in offs]
+
+
+def vedic_aspected_houses(planet, from_house):
+    if planet == "Saturn":
+        offs = (2, 6, 9)
+    elif planet in ("Jupiter", "Rahu", "Ketu"):
+        offs = (4, 6, 8)
+    elif planet == "Mars":
+        offs = (3, 6, 7)
+    else:
+        offs = (6,)
+    return {from_house} | {((from_house - 1 + o) % 12) + 1 for o in offs}
+
+
+def lagna_functional_role(lagna_sign, planet):
+    if planet in ("Rahu", "Ketu"):
+        return "Karmic Amplifier", []
+    owns = [h for h in range(1, 13) if SIGN_LORD[(lagna_sign + h - 1) % 12] == planet]
+    has_kendra = any(h in (1, 4, 7, 10) for h in owns)
+    has_trikona = any(h in (1, 5, 9) for h in owns)
+    has_dusthana = any(h in (6, 8, 12) for h in owns)
+    if has_kendra and has_trikona and 1 not in owns:
+        return "Yogakaraka", owns
+    if has_trikona and not has_dusthana:
+        return "Core Benefic", owns
+    if has_dusthana and not has_trikona and not any(h in (4, 7, 10) for h in owns):
+        return "Testing / Karmic", owns
+    return "Growth / Mixed", owns
+
+
 def compute_parashari(jd, lat, lon, alt, tz):
     sid = calc_positions(jd, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False, use_true_node=False)
     _, sid_ang = calc_houses(jd, lat, lon, b"P", sidereal=True, mode=swe.SIDM_LAHIRI)
@@ -407,15 +457,29 @@ def compute_parashari(jd, lat, lon, alt, tz):
     karana_idx = int(diff // 6.0)
     karana = FIXED_KARANAS[karana_idx] if karana_idx in FIXED_KARANAS else MOVABLE_KARANAS[(karana_idx - 1) % 7]
 
-    # D1 / D9 table
+    # D1 / D9 / D10 table + Strength Factors
+    d9_lagna_sign = navamsha_sign(lagna_lon)
+    d10_lagna_sign = dashamsha_sign(lagna_lon)
     grahas = {}
     pos_signs = {"Lagna": lagna_sign}
     for p in PLANETS_9:
         info = sid[p]
         h = ((info["sign"] - lagna_sign) % 12) + 1
         d9_s = navamsha_sign(info["lon"])
-        d9_h = ((d9_s - navamsha_sign(lagna_lon)) % 12) + 1
+        d9_h = ((d9_s - d9_lagna_sign) % 12) + 1
+        d10_s = dashamsha_sign(info["lon"])
+        d10_h = ((d10_s - d10_lagna_sign) % 12) + 1
         nk = nak_info(info["lon"])
+        dig = planetary_dignity(p, info["sign"])
+        d9_dig = planetary_dignity(p, d9_s)
+        d10_dig = planetary_dignity(p, d10_s)
+        vargottama = (d9_s == info["sign"])
+        sandhi = (info["deg_in_sign"] < 1.0 or info["deg_in_sign"] > 29.0)
+        gandanta = any(ang_sep(info["lon"], jdeg) <= 3.33 for jdeg in (0.0, 120.0, 240.0))
+        combust = False
+        if p in COMBUST_ORB:
+            orb = 12.0 if (p == "Mercury" and info["retro"]) else (8.0 if (p == "Venus" and info["retro"]) else COMBUST_ORB[p])
+            combust = ang_sep(info["lon"], sun_l) <= orb
         grahas[p] = {
             **info,
             "house": h,
@@ -426,7 +490,17 @@ def compute_parashari(jd, lat, lon, alt, tz):
             "d9_sign": d9_s,
             "d9_sign_name": SIGNS[d9_s],
             "d9_house": d9_h,
-            "dignity": planetary_dignity(p, info["sign"]),
+            "d9_dignity": d9_dig,
+            "d10_sign": d10_s,
+            "d10_sign_name": SIGNS[d10_s],
+            "d10_house": d10_h,
+            "d10_dignity": d10_dig,
+            "dignity": dig,
+            "vargottama": vargottama,
+            "combust": combust,
+            "sandhi": sandhi,
+            "gandanta": gandanta,
+            "neecha_bhanga": False,
         }
         pos_signs[p] = info["sign"]
 
@@ -442,6 +516,54 @@ def compute_parashari(jd, lat, lon, alt, tz):
     sav = [sum(bav[p][s] for p in PLANETS_7) for s in range(12)]
     assert sum(sav) == 337, f"SAV invariant failed: {sum(sav)}"
     sav_by_house = {h: sav[(lagna_sign + h - 1) % 12] for h in range(1, 13)}
+
+    # Neecha Bhanga + Composite Planetary Strength (15..98)
+    moon_sign_natal = grahas["Moon"]["sign"]
+    dig_pts = {"Exalted": 22, "Own Sign": 16, "Friend": 7, "Neutral": 0, "Enemy": -9, "Debilitated": -20}
+    for p in PLANETS_9:
+        g = grahas[p]
+        nb = False
+        if g["dignity"] == "Debilitated":
+            disp = SIGN_LORD[g["sign"]]
+            ex_lord = next((k for k, v in EXALT_SIGN.items() if v == g["sign"] and k in PLANETS_7), None)
+            disp_h_lag = grahas[disp]["house"]
+            disp_h_moon = ((grahas[disp]["sign"] - moon_sign_natal) % 12) + 1
+            ex_kendra = ex_lord is not None and (
+                grahas[ex_lord]["house"] in (1, 4, 7, 10)
+                or (((grahas[ex_lord]["sign"] - moon_sign_natal) % 12) + 1) in (1, 4, 7, 10)
+            )
+            nb = (
+                disp_h_lag in (1, 4, 7, 10)
+                or disp_h_moon in (1, 4, 7, 10)
+                or ex_kendra
+                or g["d9_dignity"] in ("Exalted", "Own Sign")
+                or g["sign"] in vedic_aspects(disp, grahas[disp]["sign"])
+            )
+        g["neecha_bhanga"] = nb
+        bav_n = bav[p][g["sign"]] if p in PLANETS_7 else 4
+        g["bav_natal"] = bav_n
+        sc = 55 + dig_pts.get(g["dignity"], 0)
+        if nb:
+            sc += 14
+        if g["vargottama"]:
+            sc += 9
+        if g["d9_dignity"] in ("Exalted", "Own Sign"):
+            sc += 8
+        elif g["d9_dignity"] == "Debilitated":
+            sc -= 7
+        if g["combust"]:
+            sc -= 5 if p == "Mercury" else 12
+        if g["sandhi"]:
+            sc -= 6
+        if g["gandanta"]:
+            sc -= 5
+        if g["retro"] and p in ("Mars", "Mercury", "Jupiter", "Venus", "Saturn"):
+            sc += 4
+        if p in PLANETS_7:
+            sc += (bav_n - 4) * 3
+        sc = max(15, min(98, sc))
+        g["strength_score"] = sc
+        g["strength_label"] = "Strong" if sc >= 68 else ("Steady" if sc >= 46 else "Strained")
 
     # Key Pattern Boosters
     yogas = []
@@ -569,6 +691,8 @@ def compute_parashari(jd, lat, lon, alt, tz):
                       "nak_lord": moon_nak["lord"], "yoga": YOGA_NAMES[yoga_idx], "karana": karana},
         "lagna": {"lon": lagna_lon, "sign": lagna_sign, "sign_name": SIGNS[lagna_sign],
                   "dms": dms_str(lagna_lon, True), "nak": f"{lagna_nak['name']} P{lagna_nak['pada']}"},
+        "d9_lagna_sign": d9_lagna_sign,
+        "d10_lagna_sign": d10_lagna_sign,
         "rashi": {"sign": grahas["Moon"]["sign"], "sign_name": grahas["Moon"]["sign_name"],
                   "nakshatra": f"{moon_nak['name']} P{moon_nak['pada']}"},
         "grahas": grahas,
@@ -1341,7 +1465,7 @@ def compute_supporting(year, month, day, gender):
 # ----------------------------------------------------------------------
 
 @functools.lru_cache(maxsize=256)
-def _compute_chart_cached(name, yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gender, place):
+def _compute_chart_cached(name, yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gender, place, birth_precision="exact"):
     h_ut = hr + mn / 60.0 + sc / 3600.0 - tz
     jd = swe.julday(yr, mo, dy, h_ut, swe.GREG_CAL)
     lmt_h = (hr + mn / 60.0 + sc / 3600.0 - tz + lon / 15.0) % 24.0
@@ -1375,6 +1499,7 @@ def _compute_chart_cached(name, yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gende
             "time": f"{hr:02d}:{mn:02d}:{sc:02d}", "tz": tz,
             "lat": lat, "lon": lon, "alt": alt, "gender": gender,
             "place": place,
+            "birth_precision": birth_precision,
             "jd_ut": round(jd, 6), "lmt": hfmt(lmt_h), "eot_min": round(eot, 2), "tst": hfmt(tst_h),
         },
         "parashari": parashari,
@@ -1400,7 +1525,8 @@ def compute_chart(profile=None):
     alt = round(float(p.get("alt", 300.0)), 1)
     gender = str(p.get("gender", "male"))
     place = str(p.get("place", f"{lat:.4f}N, {lon:.4f}E"))
-    res = _compute_chart_cached(str(p["name"]), yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gender, place)
+    birth_precision = str(p.get("birth_precision", "exact"))
+    res = _compute_chart_cached(str(p["name"]), yr, mo, dy, hr, mn, sc, tz, lat, lon, alt, gender, place, birth_precision)
     return copy.deepcopy(res)
 
 

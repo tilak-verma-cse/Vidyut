@@ -149,6 +149,7 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     "storage": STORE.status(),
                     "llm": chatbot.llm_status(),
                     "ai_providers": chatbot.available_providers(),
+                    "accuracy_engine": "v2-deep",
                     "ephe_ready": os.path.isfile(os.path.join(engine.EPHE_DIR, "sepl_18.se1")),
                 })
             if p in ("/", "/index.html"):
@@ -352,7 +353,9 @@ class VidyutHandler(BaseHTTPRequestHandler):
                     evs.append({"date": security.validate_date_str(e.get("date")), "category": security.clean_text(e.get("category"), 16, "twist")})
                 if len(evs) < 2:
                     raise security.ValidationError("Please enter at least 2 past events.")
-                return self._send_json({"rectify": proof.rectify_birth_time(prof, evs)})
+                rising_vibe = security.clean_text(body.get("rising_vibe"), 24, "")
+                window_min = max(30, min(120, int(body.get("window_min") or 45)))
+                return self._send_json({"rectify": proof.rectify_birth_time(prof, evs, rising_vibe=rising_vibe, window_min=window_min)})
 
             if p == "/api/family":
                 raw_m = body.get("members") or []

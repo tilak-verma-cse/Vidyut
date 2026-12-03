@@ -42,6 +42,9 @@ _MONTH_SKY_CACHE = {}
 _ECLIPSE_YEAR_CACHE = {}
 
 
+STATION_THRESH = {"Saturn": 0.025, "Jupiter": 0.045, "Mars": 0.14, "Uranus": 0.015, "Pluto": 0.01}
+
+
 def _month_sky(year, month):
     key = (int(year), int(month))
     if key in _MONTH_SKY_CACHE:
@@ -49,10 +52,18 @@ def _month_sky(year, month):
     jd = swe.julday(year, month, 15, 12.0, swe.GREG_CAL)
     sid = engine.calc_positions(jd, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False, use_true_node=False)
     trp = engine.calc_positions(jd, sidereal=False, include_outer=True, use_true_node=True)
+    stations = set()
+    for p in ("Saturn", "Jupiter", "Mars"):
+        if abs(sid[p]["speed"]) < STATION_THRESH[p]:
+            stations.add(("sid", p))
+    for p in ("Uranus", "Pluto"):
+        if abs(trp[p]["speed"]) < STATION_THRESH[p]:
+            stations.add(("trp", p))
     res = {
         "jd": jd,
         "sid": {p: sid[p] for p in ("Saturn", "Jupiter", "Rahu", "Ketu", "Mars")},
         "trp": {p: trp[p] for p in ("Saturn", "Jupiter", "Uranus", "Pluto")},
+        "stations": stations,
     }
     if len(_MONTH_SKY_CACHE) >= 4096:
         _MONTH_SKY_CACHE.clear()
@@ -105,8 +116,14 @@ def _bazi_month_gz(jd):
     return ay_gz, engine.gz_label(ms, mb)
 
 
-def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
+def _score_point(chart, target_jd, target_date_str, categories, is_daily=False, fr=None):
     para = chart["parashari"]
+    fr = fr or astro_deep.functional_roles(chart)
+    prec = chart["profile"].get("birth_precision", "exact")
+    moon_first = prec in ("approx_1h", "unknown")
+    approx_15m = (prec == "approx_15m")
+    prec_mode = "moon_first" if moon_first else ("blended" if approx_15m else "exact")
+
     lagna_sign = para["lagna"]["sign"]
     moon_sign = para["grahas"]["Moon"]["sign"]
     natal_g = para["grahas"]
@@ -117,39 +134,82 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
     useful = set(bazi.get("useful_gods") or [])
 
     ty, tm, td = [int(x) for x in target_date_str.split("-")]
+    stations = set()
     if is_daily:
         sid = engine.calc_positions(target_jd, sidereal=True, mode=swe.SIDM_LAHIRI, include_outer=False, use_true_node=False)
         trp = engine.calc_positions(target_jd, sidereal=False, include_outer=True, use_true_node=True)
     else:
         sky = _month_sky(ty, tm)
         sid, trp = sky["sid"], sky["trp"]
+        stations = sky.get("stations") or set()
 
+    tz = chart["profile"]["tz"]
+    vim = engine.active_vimshottari(para, target_jd, tz)
+    md_lord, ad_lord, pd_lord = vim["md"], vim["ad"], vim["pd"]
     md, ad = _active_md_ad(chart, target_jd)
-    md_lord = md["lord"] if md else "Sun"
-    ad_lord = ad["lord"] if ad else "Moon"
-    md_kp = _kp_houses_of(chart, md_lord)
-    ad_kp = _kp_houses_of(chart, ad_lord)
-    comb_kp = md_kp | ad_kp
+    md_kp = _kp_houses_of(chart, md_lord) if not moon_first else set()
+    ad_kp = _kp_houses_of(chart, ad_lord) if not moon_first else set()
+    pd_kp = _kp_houses_of(chart, pd_lord) if not moon_first else set()
+    comb_kp = md_kp | ad_kp | pd_kp
 
     near_junction = False
-    if ad:
-        if abs(target_jd - ad["start_jd"]) <= 45 or abs(ad["end_jd"] - target_jd) <= 45:
-            near_junction = True
+    if ad and (abs(target_jd - ad["start_jd"]) <= 45 or abs(ad["end_jd"] - target_jd) <= 45):
+        near_junction = True
+
+    def _moon_houses_of(planet):
+        out = {((natal_g[planet]["sign"] - moon_sign) % 12) + 1}
+        for h in range(1, 13):
+            if engine.SIGN_LORD[(moon_sign + h - 1) % 12] == planet:
+                out.add(h)
+        return out
+
+    def _lagna_houses_of(planet):
+        r = fr["roles"].get(planet) or {}
+        out = set(r.get("owns") or [])
+        if r.get("house"):
+            out.add(r["house"])
+        return out
+
+    active_h_lag = _lagna_houses_of(md_lord) | _lagna_houses_of(ad_lord) | _lagna_houses_of(pd_lord)
+    active_h_moon = _moon_houses_of(md_lord) | _moon_houses_of(ad_lord) | _moon_houses_of(pd_lord)
+    active_h = active_h_moon if moon_first else (active_h_lag | active_h_moon)
+
+    ad_role = (fr["roles"].get(ad_lord) or {}).get("role", "Growth / Mixed")
+    ad_str = (natal_g.get(ad_lord) or {}).get("strength_score", 55)
 
     sat_h_moon = ((sid["Saturn"]["sign"] - moon_sign) % 12) + 1
     sat_h_lag = ((sid["Saturn"]["sign"] - lagna_sign) % 12) + 1
     jup_h_moon = ((sid["Jupiter"]["sign"] - moon_sign) % 12) + 1
     jup_h_lag = ((sid["Jupiter"]["sign"] - lagna_sign) % 12) + 1
+    mars_h_moon = ((sid["Mars"]["sign"] - moon_sign) % 12) + 1
+    mars_h_lag = ((sid["Mars"]["sign"] - lagna_sign) % 12) + 1
     rah_h_lag = ((sid["Rahu"]["sign"] - lagna_sign) % 12) + 1
+    rah_h_moon = ((sid["Rahu"]["sign"] - moon_sign) % 12) + 1
+
+    sat_touches = engine.vedic_aspected_houses("Saturn", sat_h_moon if moon_first else sat_h_lag)
+    jup_touches = engine.vedic_aspected_houses("Jupiter", jup_h_moon if moon_first else jup_h_lag)
+    mars_touches = engine.vedic_aspected_houses("Mars", mars_h_moon if moon_first else mars_h_lag)
+    double_transit = sat_touches & jup_touches
+
+    sat_bav = para["bav"]["Saturn"][sid["Saturn"]["sign"]]
+    jup_bav = para["bav"]["Jupiter"][sid["Jupiter"]["sign"]]
 
     sat_tight_moon = engine.ang_sep(sid["Saturn"]["lon"], natal_g["Moon"]["lon"]) <= 6.0
     sat_tight_sun = engine.ang_sep(sid["Saturn"]["lon"], natal_g["Sun"]["lon"]) <= 6.0
-    rah_tight_lum = (
-        engine.ang_sep(sid["Rahu"]["lon"], natal_g["Sun"]["lon"]) <= 5.0
-        or engine.ang_sep(sid["Rahu"]["lon"], natal_g["Moon"]["lon"]) <= 5.0
-        or engine.ang_sep(sid["Ketu"]["lon"], natal_g["Sun"]["lon"]) <= 5.0
-        or engine.ang_sep(sid["Ketu"]["lon"], natal_g["Moon"]["lon"]) <= 5.0
+    rah_tight_lum = any(
+        engine.ang_sep(sid[n]["lon"], natal_g[l]["lon"]) <= 5.0
+        for n in ("Rahu", "Ketu") for l in ("Sun", "Moon")
     )
+
+    station_hit = None
+    for kind, sp in stations:
+        if kind == "sid":
+            for np_name in ("Sun", "Moon", md_lord, ad_lord):
+                if np_name in natal_g and engine.ang_sep(sid[sp]["lon"], natal_g[np_name]["lon"]) <= 2.5:
+                    station_hit = f"{sp} stationing on birth {np_name}"
+                    break
+        if station_hit:
+            break
 
     eclipses = _eclipses_in_year(ty)
     ecl_hit = None
@@ -188,137 +248,169 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
     zr_lb = bool(hell_now["zr_spirit"].get("lb"))
     zr_peak = bool(hell_now["zr_spirit"].get("fortune_peak") or hell_now["zr_fortune"].get("fortune_peak"))
 
+    kp_cusps = (chart.get("kp") or {}).get("cusps") or []
+    cusp_idx_map = {"career": 9, "love": 6, "move": 3, "win": 10, "health": 5, "stress": 7, "twist": 0}
+
     results = {}
     for cat in categories:
         c1, c2, c3, c4 = 0, 0, 0, 0
         sigs = []
+        cat_hs = CAT_KP_HOUSES[cat]
+        kp_overlap = len(comb_kp & cat_hs) if not moon_first else 0
+        h_overlap = len(active_h & cat_hs)
 
         if cat == "twist":
             if near_junction:
-                c1 += 24
-                sigs.append(f"Life Chapter junction ({md_lord}-{ad_lord})")
-            if ad_lord in ("Rahu", "Ketu", "Saturn"):
-                c1 += 10
+                c1 += 20
+                sigs.append(f"Life Chapter junction ({md_lord}-{ad_lord}-{pd_lord})")
+            if ad_lord in ("Rahu", "Ketu") or ad_role == "Testing / Karmic" or h_overlap >= 2:
+                c1 += 10 + min(8, h_overlap * 3)
             if ecl_hit:
-                c2 += 24
+                c2 += 22
                 sigs.append(ecl_hit)
+            if station_hit:
+                c2 += 16
+                sigs.append(station_hit)
             if rah_tight_lum or uranus_hard:
-                c2 += 18
+                c2 += 16
                 sigs.append("Sudden outer-planet/node alignment to Sun or Moon")
             if day_clash or fu_yin:
                 c3 += 18
                 sigs.append(f"BaZi structural clash/echo ({ay_gz['py']} / {am_gz['py']})")
-            if zr_lb or prof_h in (1, 8, 12):
-                c4 += 16
+            if not moon_first and (zr_lb or prof_h in (1, 8, 12)):
+                c4 += 15
                 sigs.append(f"Hellenistic Sector {prof_h} spotlight" + (" + ZR turning point" if zr_lb else ""))
 
         elif cat == "stress":
-            bad_kp = len(comb_kp & {6, 8, 12})
-            if bad_kp >= 2 or ad_lord in ("Saturn", "Rahu", "Ketu"):
-                c1 += 14 + bad_kp * 5
-                sigs.append(f"Chapter {md_lord}-{ad_lord} activates pressure houses (6/8/12)")
+            bad_h = len(active_h & {6, 8, 12})
+            if ad_role == "Testing / Karmic" or ad_str <= 40 or bad_h >= 2 or kp_overlap >= 2:
+                c1 += 12 + min(14, bad_h * 4 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} activates pressure houses (6/8/12)")
             if sat_h_moon in (12, 1, 2, 8) or sat_tight_moon or sat_tight_sun:
-                c2 += 24
-                sigs.append(f"Saturn in house {sat_h_moon} from natal Moon (Sade Sati / Ashtama pressure)")
+                pen = 16 if sat_bav >= 5 else 24
+                c2 += pen
+                sigs.append(f"Saturn in house {sat_h_moon} from Moon (Sade Sati / Ashtama, BAV {sat_bav}/8)")
             if jup_h_moon == 8:
-                c2 += 14
-                sigs.append("Jupiter 8th from Moon (Ashtama Guru — extra friction & delays)")
-            if pluto_hard:
                 c2 += 12
-                sigs.append("Pluto hard aspect testing core resilience")
+                sigs.append("Jupiter 8th from Moon (Ashtama Guru — extra friction & delays)")
+            if pluto_hard or (8 in mars_touches and sat_h_moon in (1, 8, 12)):
+                c2 += 10
+                sigs.append("Hard outer/Mars pressure testing resilience")
             if (day_clash or year_clash) and not bazi_support:
                 c3 += 18
                 sigs.append(f"BaZi clash without balancing element ({ay_gz['py']})")
-            if prof_h in (6, 8, 12):
+            if not moon_first and prof_h in (6, 8, 12):
                 c4 += 14
                 sigs.append(f"Annual Spotlight on Sector {prof_h}")
 
         elif cat == "win":
-            good_kp = len(comb_kp & {2, 5, 9, 10, 11})
-            if good_kp >= 2 or ad_lord in ("Jupiter", "Venus"):
-                c1 += 14 + good_kp * 5
-                sigs.append(f"Chapter {md_lord}-{ad_lord} opens growth houses (2/5/9/10/11)")
-            if jup_h_moon in (2, 5, 7, 9, 11) or (jup_h_lag in (1, 5, 9, 10, 11) and jup_h_moon not in (8, 12)):
-                c2 += 22
-                sigs.append(f"Jupiter blessing House {jup_h_lag} (and house {jup_h_moon} from Moon)")
+            good_h = len(active_h & {2, 5, 9, 10, 11})
+            if ad_role in ("Yogakaraka", "Core Benefic") or ad_str >= 68 or good_h >= 2 or kp_overlap >= 2:
+                c1 += 12 + min(16, good_h * 4 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} ({ad_role}) opens growth houses")
+            if jup_h_moon in (2, 5, 7, 9, 11) or (11 in double_transit) or (9 in double_transit):
+                c2 += 20 if jup_bav >= 4 else 14
+                dt_txt = " + Double Transit" if (11 in double_transit or 9 in double_transit) else ""
+                sigs.append(f"Jupiter blessing House {jup_h_moon} from Moon (BAV {jup_bav}/8){dt_txt}")
             if bazi_support and not day_clash:
                 c3 += 18
                 sigs.append(f"BaZi balancing elements active ({ay_gz['stem_elem']}/{am_gz['stem_elem']})")
-            if zr_peak or prof_h in (1, 5, 9, 10, 11):
-                c4 += 16
+            if not moon_first and (zr_peak or prof_h in (1, 5, 9, 10, 11)):
+                c4 += 15
                 sigs.append(f"Annual Spotlight Sector {prof_h}" + (" + ZR peak wave" if zr_peak else ""))
 
         elif cat == "love":
-            love_kp = len(comb_kp & {5, 7, 11})
-            if love_kp >= 1 or ad_lord in ("Venus", "Moon", "Rahu"):
-                c1 += 14 + love_kp * 6
-                sigs.append(f"Chapter {md_lord}-{ad_lord} lights up bond houses (5/7/11)")
-            if jup_h_lag in (1, 5, 7, 11) or rah_h_lag in (1, 7) or (ecl_hit and "Venus" in ecl_hit):
-                c2 += 20
-                sigs.append("Jupiter/Nodes activating the 1-7 relationship axis")
+            love_h = len(active_h & {5, 7, 11})
+            if love_h >= 1 or kp_overlap >= 1 or ad_lord == "Venus":
+                c1 += 12 + min(16, love_h * 5 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} lights up bond houses (5/7/11)")
+            if 7 in double_transit or 5 in double_transit or (jup_h_lag in (1, 5, 7, 11) if not moon_first else jup_h_moon in (5, 7, 11)) or (rah_h_moon if moon_first else rah_h_lag) in (1, 7) or (ecl_hit and "Venus" in ecl_hit):
+                c2 += 22 if (7 in double_transit or 5 in double_transit) else 18
+                sigs.append("Double Transit / Jupiter-Node activation on relationship axis (5/7)")
             if peach_hit or day_clash:
                 c3 += 20
                 sigs.append("BaZi Peach Blossom / Partner-palace trigger")
-            if prof_h in (5, 7, 11):
+            if not moon_first and prof_h in (5, 7, 11):
                 c4 += 15
                 sigs.append(f"Annual Spotlight on Sector {prof_h} (relationships)")
 
         elif cat == "move":
-            mv_kp = len(comb_kp & {3, 4, 9, 12})
-            if mv_kp >= 2 or near_junction:
-                c1 += 14 + mv_kp * 4
-                sigs.append(f"Chapter {md_lord}-{ad_lord} activates movement/home houses (3/4/9/12)")
-            if sat_h_lag == 4 or rah_h_lag in (4, 9, 12) or jup_h_lag in (3, 4, 9, 12):
+            mv_h = len(active_h & {3, 4, 9, 12})
+            if mv_h >= 2 or kp_overlap >= 2 or near_junction:
+                c1 += 12 + min(14, mv_h * 4 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} activates movement/home houses (3/4/9/12)")
+            if 4 in double_transit or 9 in double_transit or 12 in double_transit or (sat_h_moon if moon_first else sat_h_lag) == 4 or (rah_h_moon if moon_first else rah_h_lag) in (4, 9, 12):
                 c2 += 20
-                sigs.append("Slow-planet transit across home/travel sectors (4/9/12)")
+                sigs.append("Slow-planet / Double Transit across home & travel sectors (4/9/12)")
             if horse_hit or year_clash:
                 c3 += 22
                 sigs.append("BaZi Traveling Horse / Year-branch shift")
-            if prof_h in (3, 4, 9, 12):
+            if not moon_first and prof_h in (3, 4, 9, 12):
                 c4 += 15
                 sigs.append(f"Annual Spotlight on Sector {prof_h} (travel/home)")
 
         elif cat == "career":
-            car_kp = len(comb_kp & {2, 6, 10, 11})
-            if car_kp >= 2 or ad_lord in ("Saturn", "Sun", "Mercury", "Jupiter"):
-                c1 += 14 + car_kp * 5
-                sigs.append(f"Chapter {md_lord}-{ad_lord} drives work/income houses (2/6/10/11)")
-            if sat_h_lag in (10, 11) or jup_h_lag in (2, 10, 11):
-                c2 += 22
-                sigs.append(f"Jupiter/Saturn transit across career/gains (S{jup_h_lag}/S{sat_h_lag})")
+            car_h = len(active_h & {2, 6, 10, 11})
+            if car_h >= 2 or kp_overlap >= 2 or ad_role in ("Yogakaraka", "Growth / Mixed"):
+                c1 += 12 + min(16, car_h * 4 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} drives work/income houses (2/6/10/11)")
+            if 10 in double_transit or 11 in double_transit or (10 in sat_touches and 10 in jup_touches):
+                c2 += 24
+                sigs.append("Double Transit (Saturn + Jupiter) activating Career/Gains (10/11)")
+            elif (sat_h_moon if moon_first else sat_h_lag) in (10, 11) or (jup_h_moon if moon_first else jup_h_lag) in (2, 10, 11):
+                c2 += 17
+                sigs.append("Jupiter/Saturn transit across career/gains")
             if bazi_support:
                 c3 += 16
                 sigs.append(f"BaZi career element flow ({ay_gz['py']})")
-            if prof_h in (2, 10, 11):
+            if not moon_first and prof_h in (2, 10, 11):
                 c4 += 16
                 sigs.append(f"Annual Spotlight on Sector {prof_h} (career & income)")
 
         elif cat == "health":
-            hl_kp = len(comb_kp & {1, 6, 8, 12})
-            if hl_kp >= 2 or ad_lord in ("Saturn", "Mars", "Ketu", "Rahu"):
-                c1 += 14 + hl_kp * 5
-                sigs.append(f"Chapter {md_lord}-{ad_lord} touches vitality houses (1/6/8/12)")
-            if sat_h_moon in (1, 8, 12) or sat_tight_moon or ecl_hit:
+            hl_h = len(active_h & {1, 6, 8, 12})
+            if hl_h >= 2 or kp_overlap >= 2 or ad_role == "Testing / Karmic":
+                c1 += 12 + min(14, hl_h * 4 + kp_overlap * 3)
+                sigs.append(f"Chapter {md_lord}-{ad_lord}-{pd_lord} touches vitality houses (1/6/8/12)")
+            if sat_h_moon in (1, 8, 12) or sat_tight_moon or ecl_hit or (6 in mars_touches and 8 in sat_touches):
                 c2 += 22
-                sigs.append("Saturn/Eclipse pressure on natal Moon or Lagna")
+                sigs.append("Saturn/Mars/Eclipse pressure on natal Moon or vitality")
             if (day_clash or fu_yin) and not bazi_support:
                 c3 += 16
                 sigs.append(f"BaZi element drain ({ay_gz['py']})")
-            if prof_h in (1, 6, 8, 12):
+            if not moon_first and prof_h in (1, 6, 8, 12):
                 c4 += 14
                 sigs.append(f"Annual Spotlight on Sector {prof_h} (body/rest)")
 
+        # KP Cusp Sub-Lord Natal Promise bonus/penalty (exact charts only)
+        if prec_mode == "exact" and kp_cusps:
+            c_idx = cusp_idx_map.get(cat, 0)
+            if c_idx < len(kp_cusps):
+                sub_l = kp_cusps[c_idx].get("sub_lord")
+                if sub_l:
+                    sub_hs = _kp_houses_of(chart, sub_l)
+                    if sub_hs & cat_hs:
+                        c1 += 4
+                    else:
+                        c1 = max(0, c1 - 4)
+
         badges = []
         if c1 >= 14:
-            badges.append("Vedic Dasha & KP")
+            badges.append("Vedic Dasha & Moon" if moon_first else "Vedic Dasha & KP")
         if c2 >= 16:
             badges.append("Transits & Eclipses")
         if c3 >= 14:
             badges.append("Chinese BaZi")
-        if c4 >= 12:
+        if not moon_first and c4 >= 12:
             badges.append("Hellenistic")
 
-        raw_score = min(98, int(round(c1 + c2 + c3 + c4)))
+        raw_score = min(98, int(round((c1 + c2 + c3) * 1.18 if moon_first else (c1 + c2 + c3 + c4))))
+        # Natal/Dasha Promise Gate: transits alone cannot emit a high-confidence hit
+        if c1 < 10:
+            raw_score = min(raw_score, 42)
+            if len(badges) > 1:
+                badges = badges[:1]
+
         results[cat] = {
             "score": raw_score,
             "systems_agreed": len(badges),
@@ -326,7 +418,10 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False):
             "signals": sigs,
             "md": md_lord,
             "ad": ad_lord,
+            "pd": pd_lord,
             "prof_h": prof_h,
+            "double_transit": sorted(double_transit),
+            "precision_mode": prec_mode,
         }
     return results
 
@@ -377,7 +472,7 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
     while datetime.date(cur_y, cur_m, 15) <= end_dt:
         ds = f"{cur_y:04d}-{cur_m:02d}-15"
         jd = swe.julday(cur_y, cur_m, 15, 12.0, swe.GREG_CAL)
-        pts = _score_point(chart, jd, ds, cats, is_daily=False)
+        pts = _score_point(chart, jd, ds, cats, is_daily=False, fr=fr)
         for c in cats:
             series[c].append((cur_y, cur_m, ds, pts[c]))
         cur_m += 1
@@ -405,9 +500,9 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
             picked_md_ad.add(md_ad_key)
             lo = max(0, idx - 1)
             hi = min(n - 1, idx + 1)
-            if lo > 0 and rows[lo - 1][3]["score"] >= r[3]["score"] * 0.78:
+            if lo > 0 and rows[lo - 1][3]["score"] >= r[3]["score"] * 0.84:
                 lo -= 1
-            if hi < n - 1 and rows[hi + 1][3]["score"] >= r[3]["score"] * 0.78:
+            if hi < n - 1 and rows[hi + 1][3]["score"] >= r[3]["score"] * 0.84:
                 hi += 1
             s_dt = datetime.date(rows[lo][0], rows[lo][1], 1)
             e_dt = datetime.date(rows[hi][0], rows[hi][1], 1)
@@ -419,6 +514,8 @@ def past_events(chart, categories=None, years_back=12, ref_date=None):
                 "category_label": PROOF_CATS[c],
                 "window": win_str,
                 "peak_date": r[2],
+                "active_chapter": f"{r[3]['md']}-{r[3]['ad']}-{r[3].get('pd', '')}".rstrip("-"),
+                "precision_mode": r[3].get("precision_mode", "exact"),
                 "intensity": min(96, max(45, r[3]["score"] + r[3]["systems_agreed"] * 5)),
                 "systems_agreed": r[3]["systems_agreed"],
                 "system_badges": r[3]["badges"],
@@ -458,7 +555,15 @@ def reverse_date_check(chart, target_date_str):
     p_res = pts[p_cat]
     fr = astro_deep.functional_roles(chart)
     headline, felt = _build_specific_narrative(p_cat, p_res, fr, target_date_str)
-    ad_h = (fr["roles"].get(p_res["ad"]) or {}).get("house") or 1
+    cat_hs = CAT_KP_HOUSES[p_cat]
+    dba_hs = set()
+    for pl in (p_res["md"], p_res["ad"], p_res.get("pd")):
+        if pl and pl in fr["roles"]:
+            dba_hs.update(fr["roles"][pl].get("owns") or [])
+            if fr["roles"][pl].get("house"):
+                dba_hs.add(fr["roles"][pl]["house"])
+    hit_hs = sorted(dba_hs & cat_hs)
+    ad_h = hit_hs[0] if hit_hs else ((fr["roles"].get(p_res["ad"]) or {}).get("house") or 1)
     domain_hit = f"House {ad_h}: {astro_deep.HOUSE_THEMES.get(ad_h, 'core priorities').capitalize()}"
     quiet_cat = ranked[-1]
     probably_not = f"Probably NOT primarily about {PROOF_CATS[quiet_cat].lower()}."
@@ -499,6 +604,8 @@ def reverse_date_check(chart, target_date_str):
             "chapter": f"{d_an['vimshottari']['md']}-{d_an['vimshottari']['ad']}-{d_an['vimshottari']['pd']}",
             "bazi_year_month": f"{d_an['bazi']['annual_pillar']['py']} / {d_an['bazi']['month_pillar']['py']}",
             "profection": f"Sector {d_an['hellenistic']['profection_house']} ({d_an['hellenistic']['lord_of_year']})",
+            "precision_mode": p_res.get("precision_mode", "exact"),
+            "double_transit": p_res.get("double_transit", []),
             "active_hits": (d_an["sidereal_hits"] + d_an["tropical_hits"] + d_an["bazi"]["interactions"])[:4],
             "day_summary": f"Moon in {day_data.get('moon_sign', '')}, {day_data.get('tithi', '')}, {day_data.get('day_officer', '')} day.",
         },
@@ -506,8 +613,8 @@ def reverse_date_check(chart, target_date_str):
     }
 
 
-def rectify_birth_time(profile, events):
-    """Test 19 candidate birth times (-45m to +45m in 5m steps) against real past events."""
+def rectify_birth_time(profile, events, rising_vibe="", window_min=45):
+    """Test candidate birth times (-window_min to +window_min) against real past events + Rising vibe."""
     base_chart = engine.compute_chart(profile)
     yr, mo, dy = int(profile["year"]), int(profile["month"]), int(profile["day"])
     hr, mn = int(profile["hour"]), int(profile["minute"])
@@ -515,6 +622,10 @@ def rectify_birth_time(profile, events):
     tz = float(profile["tz"])
     lat, lon = float(profile["lat"]), float(profile["lon"])
     base_jd = swe.julday(yr, mo, dy, hr + mn / 60.0 + sc / 3600.0 - tz, swe.GREG_CAL)
+    w_min = max(30, min(120, int(window_min or 45)))
+    step = 10 if w_min > 60 else 5
+    vibe_groups = {"action": {0, 4, 8}, "steady": {1, 5, 9}, "curious": {2, 6, 10}, "deep": {3, 7, 11}}
+    vibe_signs = vibe_groups.get((rising_vibe or "").lower().strip(), set())
 
     ev_ctx = []
     for ev in events[:6]:
@@ -530,7 +641,7 @@ def rectify_birth_time(profile, events):
 
     candidates = []
     stated_entry = None
-    for off in range(-45, 50, 5):
+    for off in range(-w_min, w_min + 1, step):
         c_jd = base_jd + off / 1440.0
         kp_c = engine.compute_kp(c_jd, lat, lon, base_chart["parashari"]["vara_lord"])
         _, sid_ang = engine.calc_houses(c_jd, lat, lon, b"P", sidereal=True, mode=swe.SIDM_LAHIRI)
@@ -538,7 +649,7 @@ def rectify_birth_time(profile, events):
         lag_sign = engine.sign_of(lag_lon)
         d9_sign = engine.navamsha_sign(lag_lon)
 
-        total = 0
+        total = 6 if lag_sign in vibe_signs else 0
         for ev in ev_ctx:
             target_h = ev["houses"]
             for lord_k, wt in (("md", 4), ("ad", 7), ("pd", 5)):
@@ -547,21 +658,30 @@ def rectify_birth_time(profile, events):
                 l_houses = set()
                 for lk in ("L1_star_occupant", "L2_occupant", "L3_star_lordship", "L4_lordship"):
                     l_houses.update(sig.get(lk) or [])
+                _, owns = engine.lagna_functional_role(lag_sign, lord)
+                l_houses.update(owns)
                 total += len(l_houses & target_h) * wt
             sat_h = ((ev["sky"]["sid"]["Saturn"]["sign"] - lag_sign) % 12) + 1
             jup_h = ((ev["sky"]["sid"]["Jupiter"]["sign"] - lag_sign) % 12) + 1
             rah_h = ((ev["sky"]["sid"]["Rahu"]["sign"] - lag_sign) % 12) + 1
+            dt_hs = engine.vedic_aspected_houses("Saturn", sat_h) & engine.vedic_aspected_houses("Jupiter", jup_h)
+            if dt_hs & target_h:
+                total += 8
             if sat_h in target_h:
-                total += 6
+                total += 5
             if jup_h in target_h:
                 total += 5
             if rah_h in target_h:
                 total += 4
 
         _, _, _, ch = swe.revjul(c_jd + tz / 24.0, swe.GREG_CAL)
+        t_str = engine.hfmt(ch)[:5]
+        b_hr, b_mn = [int(x) for x in t_str.split(":")]
         entry = {
             "offset_min": off,
-            "time_str": engine.hfmt(ch)[:5],
+            "time_str": t_str,
+            "hour": b_hr,
+            "minute": b_mn,
             "lagna": engine.SIGNS[lag_sign],
             "d9": engine.SIGNS[d9_sign],
             "kp_sub": f"{kp_c['cusps'][0]['star_lord']}/{kp_c['cusps'][0]['sub_lord']}",
@@ -590,6 +710,8 @@ def rectify_birth_time(profile, events):
         "stated_d9": stated_entry["d9"],
         "stated_kp_sub": stated_entry["kp_sub"],
         "best_time": best["time_str"],
+        "best_hour": best["hour"],
+        "best_minute": best["minute"],
         "best_offset_min": best["offset_min"],
         "best_score": best["score"],
         "best_lagna": best["lagna"],

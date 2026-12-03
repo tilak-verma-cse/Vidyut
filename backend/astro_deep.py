@@ -128,6 +128,8 @@ def functional_roles(chart):
         roles[p] = {
             "role": role, "owns": oh, "house": g["house"],
             "sign": g["sign_name"], "dignity": g["dignity"], "plain_role": plain,
+            "strength_score": g.get("strength_score", 55),
+            "strength_label": g.get("strength_label", "Steady"),
         }
 
     for node in ("Rahu", "Ketu"):
@@ -229,7 +231,71 @@ def detect_deep_yogas(chart, fr):
             "plain": f"Saturn in House {sh} ({HOUSE_THEMES[sh]}) means you take life seriously early on, but patience and steady work compound into rock-solid authority.",
         })
 
-    return yogas[:5]
+    # 8. Pancha Mahapurusha Yoga
+    pm_names = {"Mars": "Ruchaka", "Mercury": "Bhadra", "Jupiter": "Hamsa", "Venus": "Malavya", "Saturn": "Sasha"}
+    for p, yname in pm_names.items():
+        if g[p]["house"] in (1, 4, 7, 10) and g[p]["dignity"] in ("Exalted", "Own Sign"):
+            yogas.append({
+                "name": f"{yname} Mahapurusha Yoga",
+                "planets": p,
+                "plain": f"{p} is {g[p]['dignity']} in pillar House {g[p]['house']}, giving standout natural strength in {HOUSE_THEMES[g[p]['house']]}.",
+            })
+            break
+
+    # 9. Neecha Bhanga Raja Yoga
+    for p, pg in g.items():
+        if pg.get("neecha_bhanga"):
+            yogas.append({
+                "name": f"Neecha Bhanga ({p})",
+                "planets": p,
+                "plain": f"{p} starts challenged in {pg['sign_name']} but its debilitation cancels out—turning early struggle into a strong comeback.",
+            })
+            break
+
+    # 10. Vargottama Power Planet
+    for p, pg in g.items():
+        if pg.get("vargottama") and pg.get("strength_score", 0) >= 65:
+            yogas.append({
+                "name": f"Vargottama {p}",
+                "planets": p,
+                "plain": f"{p} sits in {pg['sign_name']} in both your birth chart (D1) and Navamsha (D9), making its results unusually consistent and reliable.",
+            })
+            break
+
+    return yogas[:6]
+
+
+def analyze_house(chart, fr, house_num):
+    """Analyze a house by lordship, occupants, Graha Drishti aspects, D9/D10, and Chandra Lagna."""
+    para = chart["parashari"]
+    grahas = fr["grahas"]
+    lord = fr["house_lords"][house_num]
+    lg = grahas[lord]
+    occupants = [p for p, g in grahas.items() if g["house"] == house_num]
+    aspecting = [
+        p for p, g in grahas.items()
+        if p not in occupants and house_num in engine.vedic_aspected_houses(p, g["house"])
+    ]
+    conjunctions = [p for p, g in grahas.items() if p != lord and g["sign"] == lg["sign"]]
+    moon_sign = grahas["Moon"]["sign"]
+    m_h_sign = (moon_sign + house_num - 1) % 12
+    moon_occ = [p for p, g in grahas.items() if g["sign"] == m_h_sign]
+    return {
+        "house": house_num,
+        "lord": lord,
+        "lord_house": lg["house"],
+        "lord_sign": lg["sign_name"],
+        "lord_dignity": lg["dignity"],
+        "lord_strength": lg.get("strength_score", 55),
+        "lord_strength_label": lg.get("strength_label", "Steady"),
+        "lord_d9": lg.get("d9_dignity", "Neutral"),
+        "lord_d10": lg.get("d10_dignity", "Neutral"),
+        "occupants": occupants,
+        "aspecting": aspecting,
+        "conjunctions": conjunctions,
+        "sav": para["sav_by_house"][house_num],
+        "moon_occupants": moon_occ,
+    }
 
 
 def live_slow_transits(chart, ref_date_str):
@@ -245,7 +311,8 @@ def live_slow_transits(chart, ref_date_str):
     bullets = []
     sat_l = ((sid["Saturn"]["sign"] - lagna_s) % 12) + 1
     sat_m = ((sid["Saturn"]["sign"] - moon_s) % 12) + 1
-    sat_note = f"Saturn is in {sid['Saturn']['sign_name']} (House {sat_l}: {HOUSE_THEMES[sat_l]})."
+    sat_bav = chart["parashari"]["bav"]["Saturn"][sid["Saturn"]["sign"]]
+    sat_note = f"Saturn is in {sid['Saturn']['sign_name']} (House {sat_l}: {HOUSE_THEMES[sat_l]}, BAV {sat_bav}/8)."
     if sat_m in (12, 1, 2):
         sat_note += " This is Sade Sati (Saturn near your Moon)—a maturity-building phase asking for patience and clean habits."
     elif sat_m == 8:
@@ -256,12 +323,17 @@ def live_slow_transits(chart, ref_date_str):
 
     jup_l = ((sid["Jupiter"]["sign"] - lagna_s) % 12) + 1
     jup_m = ((sid["Jupiter"]["sign"] - moon_s) % 12) + 1
-    jup_note = f"Jupiter is in {sid['Jupiter']['sign_name']} (House {jup_l}: {HOUSE_THEMES[jup_l]})."
+    jup_bav = chart["parashari"]["bav"]["Jupiter"][sid["Jupiter"]["sign"]]
+    jup_note = f"Jupiter is in {sid['Jupiter']['sign_name']} (House {jup_l}: {HOUSE_THEMES[jup_l]}, BAV {jup_bav}/8)."
     if jup_m in (2, 5, 7, 9, 11):
         jup_note += " From your Moon, Jupiter is supportive—helping growth, mentors, and smoother outcomes."
     elif jup_m == 8:
         jup_note += " From your Moon, Jupiter is in the 8th (Ashtama Guru)—better for quiet inner work and research than risky leaps."
     bullets.append(jup_note)
+
+    dt_houses = sorted(engine.vedic_aspected_houses("Saturn", sat_l) & engine.vedic_aspected_houses("Jupiter", jup_l))
+    if dt_houses:
+        bullets.append(f"Double Transit active: both Saturn and Jupiter currently touch House(s) {', '.join(map(str, dt_houses))}—making those life areas a real turning point.")
 
     rah_l = ((sid["Rahu"]["sign"] - lagna_s) % 12) + 1
     ket_l = ((sid["Ketu"]["sign"] - lagna_s) % 12) + 1
@@ -312,14 +384,46 @@ def deep_reading(chart, ref_date=None):
     l2_g = fr["grahas"][l2_lord]
     l11_g = fr["grahas"][l11_lord]
 
+    prec = prof.get("birth_precision", "exact")
+    moon_first = prec in ("approx_1h", "unknown")
+    prec_mode = "moon_first" if moon_first else ("blended" if prec == "approx_15m" else "exact")
+    h1 = analyze_house(chart, fr, 1)
+    h7 = analyze_house(chart, fr, 7)
+    h10 = analyze_house(chart, fr, 10)
+    h2 = analyze_house(chart, fr, 2)
+    h11 = analyze_house(chart, fr, 11)
+
+    def _occ_asp(ha):
+        parts = []
+        if ha["occupants"]:
+            parts.append(f"{', '.join(ha['occupants'])} sitting inside")
+        if ha["aspecting"]:
+            parts.append(f"{', '.join(ha['aspecting'])} aspecting")
+        return " and ".join(parts)
+
+    h1_extra = _occ_asp(h1)
+    h10_extra = _occ_asp(h10)
+    h7_extra = _occ_asp(h7)
+    h11_extra = _occ_asp(h11)
+
+    p1_lead = (
+        f"Because your birth time is approximate, this reading leads with your {moon_g['sign_name']} Moon ({nak_name} birth star)—making you {nak_trait}."
+        if moon_first else RISING_TRAITS[lagna_s]
+    )
+    p1_mid = (
+        f"Your Moon in {moon_g['sign_name']} ({nak_name}) and {bazi['day_master']} BaZi core work together: {dm_trait}."
+        if moon_first else
+        f"Inside, your Moon in {moon_g['sign_name']} (House {moon_g['house']}: {HOUSE_THEMES[moon_g['house']]}) and {nak_name} birth star make you {nak_trait}. Your chart ruler {l1_lord} ({l1_g['strength_label']}, {l1_g['strength_score']}/100) sits in House {l1_g['house']} ({l1_g['sign_name']})" + (f", with {h1_extra} on your 1st house." if h1_extra else ".")
+    )
+
     sections = [
         {
             "key": "personality",
             "title": "Who You Really Are",
-            "headline": f"{lagna_name} Rising · {moon_g['sign_name']} Moon ({nak_name})",
+            "headline": f"{moon_g['sign_name']} Moon ({nak_name})" if moon_first else f"{lagna_name} Rising · {moon_g['sign_name']} Moon ({nak_name})",
             "paragraphs": [
-                RISING_TRAITS[lagna_s],
-                f"Inside, your Moon in {moon_g['sign_name']} (House {moon_g['house']}: {HOUSE_THEMES[moon_g['house']]}) and {nak_name} birth star make you {nak_trait}. Your chart ruler {l1_lord} sits in House {l1_g['house']} ({l1_g['sign_name']}), which naturally pulls your life energy toward {HOUSE_THEMES[l1_g['house']]}.",
+                p1_lead,
+                p1_mid,
                 f"Cross-checked with Chinese BaZi, your core element is {bazi['day_master']}—{dm_trait}. Adding {', '.join(bazi['useful_gods'])} energy keeps you at your sharpest.",
             ],
             "takeaways": [
@@ -348,10 +452,10 @@ def deep_reading(chart, ref_date=None):
         {
             "key": "career",
             "title": "Career & Ambition",
-            "headline": f"10th Lord {l10_lord} in House {l10_g['house']} ({l10_g['sign_name']})",
+            "headline": f"10th Lord {l10_lord} ({l10_g['strength_label']}) · D10 {l10_g.get('d10_dignity', 'Neutral')}",
             "paragraphs": [
-                f"Your career house (10th) is ruled by {l10_lord}, which sits in House {l10_g['house']} ({HOUSE_THEMES[l10_g['house']]}). This shows you do your best work when your role connects directly to {HOUSE_THEMES[l10_g['house']]} rather than passive desk work.",
-                f"Your 10th-house Ashtakavarga battery is {para['sav_by_house'][10]} points ({'strong' if para['sav_by_house'][10] >= 28 else 'steady'}), and KP places {kp['cusps'][9]['sub_lord']} as your career sub-lord—pointing to steady skill mastery and real-world execution.",
+                f"Your career house (10th) is ruled by {l10_lord} ({l10_g['strength_score']}/100, D10 Dashamsha {l10_g.get('d10_dignity', 'Neutral')}), placed in House {l10_g['house']} ({HOUSE_THEMES[l10_g['house']]})." + (f" Directly influencing your career house: {h10_extra}." if h10_extra else ""),
+                f"Your 10th-house Ashtakavarga strength is {para['sav_by_house'][10]} points ({'strong' if para['sav_by_house'][10] >= 28 else 'steady'}), and KP places {kp['cusps'][9]['sub_lord']} as your career sub-lord—pointing to steady skill mastery and real-world execution.",
             ],
             "takeaways": [
                 f"Aim for roles involving {HOUSE_THEMES[l10_g['house']]}.",
@@ -363,9 +467,9 @@ def deep_reading(chart, ref_date=None):
         {
             "key": "love",
             "title": "Love, Marriage & Bonds",
-            "headline": f"7th Lord {l7_lord} in House {l7_g['house']} · Venus in House {fr['grahas']['Venus']['house']}",
+            "headline": f"7th Lord {l7_lord} · Venus {fr['grahas']['Venus']['strength_label']} (D9 {fr['grahas']['Venus'].get('d9_dignity', 'Neutral')})",
             "paragraphs": [
-                f"Your partnership house (7th) is ruled by {l7_lord}, placed in House {l7_g['house']} ({HOUSE_THEMES[l7_g['house']]}). Venus, the planet of affection and harmony, sits in House {fr['grahas']['Venus']['house']} ({fr['grahas']['Venus']['sign_name']}, {fr['grahas']['Venus']['dignity']}).",
+                f"Your partnership house (7th) is ruled by {l7_lord} in House {l7_g['house']} ({HOUSE_THEMES[l7_g['house']]})." + (f" Your 7th house has {h7_extra}, which strongly colors how commitment feels." if h7_extra else "") + f" Venus sits in House {fr['grahas']['Venus']['house']} ({fr['grahas']['Venus']['sign_name']}, D9 {fr['grahas']['Venus'].get('d9_dignity', 'Neutral')}).",
                 f"Together, this means you value loyalty, emotional honesty, and real companionship over surface charm. You tend to take relationships seriously and want a partner who respects both your goals and your personal space.",
             ],
             "takeaways": [
@@ -380,7 +484,7 @@ def deep_reading(chart, ref_date=None):
             "title": "Money & Financial Growth",
             "headline": f"2nd Lord {l2_lord} (H{l2_g['house']}) & 11th Lord {l11_lord} (H{l11_g['house']})",
             "paragraphs": [
-                f"Your savings house (2nd) is guided by {l2_lord} in House {l2_g['house']}, while your gains and income-growth house (11th) is guided by {l11_lord} in House {l11_g['house']}.",
+                f"Your savings house (2nd) is guided by {l2_lord} in House {l2_g['house']}, while your gains and income-growth house (11th) is guided by {l11_lord} in House {l11_g['house']}." + (f" Your 11th house also has {h11_extra}." if h11_extra else ""),
                 f"With an 11th-house strength of {para['sav_by_house'][11]} Ashtakavarga points and KP income sub-lord {kp['cusps'][10]['sub_lord']}, your wealth grows best through consistent skill compounding, smart networks, and avoiding impulsive emotional spending.",
             ],
             "takeaways": [
@@ -418,6 +522,7 @@ def deep_reading(chart, ref_date=None):
             "bazi_core": bazi["day_master"],
             "active_chapter": f"{md_l}–{ad_l}–{pd_l}",
             "chapter_dates": f"Sub-chapter: {vim['ad_range']}",
+            "precision_mode": prec_mode,
             "yogas": yogas,
             "roles": fr["roles"],
         },

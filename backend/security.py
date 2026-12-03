@@ -89,12 +89,17 @@ def validate_profile(data):
     if gender not in ("male", "female", "other"):
         raise ValidationError("Gender must be 'male', 'female', or 'other'.")
 
+    birth_precision = str(data.get("birth_precision", "exact")).lower().strip()
+    if birth_precision not in ("exact", "approx_15m", "approx_1h", "unknown"):
+        birth_precision = "exact"
+
     place = clean_text(data.get("place"), 120, f"{lat:.2f}, {lon:.2f}")
     return {
         "name": name, "year": year, "month": month, "day": day,
         "hour": hour, "minute": minute, "second": second,
         "tz": tz, "lat": lat, "lon": lon, "alt": alt,
         "gender": gender, "place": place,
+        "birth_precision": birth_precision,
     }
 
 

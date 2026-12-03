@@ -44,6 +44,8 @@ DRIVER_TEXT = {
                  "Today's star is out of step with your birth star"),
     "chandrabala": ("Moon position vs your Moon", "The Moon sits in a supportive spot for you",
                     "The Moon sits in a tricky spot for you"),
+    "moon_bav": ("Moon's personal sign strength", "Today's Moon sign is personally strong for you",
+                 "Today's Moon sign is a low-energy zone for you"),
     "sav": ("Strength of the zone the Moon is in", "The sky zone active today is well-charged for you",
             "The sky zone active today is low on charge for you"),
     "bazi": ("Today's element vs your element", "Today's element supports yours",
@@ -52,6 +54,8 @@ DRIVER_TEXT = {
                 "Today is a type of day better for waiting and finishing things"),
     "transits": ("Planets moving overhead", "Planets in motion are lining up in your favour",
                  "Moving planets are adding some friction"),
+    "climate": ("Active life chapter & slow transits", "Your current Dasha chapter & slow transits back momentum",
+                "Your current Dasha/slow transits ask for extra patience"),
 }
 
 
@@ -75,7 +79,8 @@ def _tier(score):
 
 def cat_score(day, cat):
     base = day.get("score", 55)
-    return _clamp(base + HOUSE_BONUS.get(cat, {}).get(day.get("moon_house_lagna"), 0), 12, 96)
+    h_ref = day.get("chandrabala_house") if day.get("precision_mode") == "moon_first" else day.get("moon_house_lagna")
+    return _clamp(base + HOUSE_BONUS.get(cat, {}).get(h_ref, 0), 12, 96)
 
 
 def luck_of_day(chart, hor, category="overall"):
@@ -764,20 +769,28 @@ def habits(chart, d, areas):
 
 def confidence(chart):
     p = chart["profile"]
+    prec = p.get("birth_precision", "exact")
     notes, level = [], "High"
-    if p["time"] == "12:00:00":
+    if prec in ("approx_1h", "unknown"):
+        level = "Moon-First Safe Mode"
+        notes.append("Birth time is approximate/unknown, so Vidyut automatically shifts weight to your Moon Chart, Nakshatra, Dasha, and BaZi while excluding fragile Rising/KP cusps.")
+    elif prec == "approx_15m":
+        level = "Moderate (±15m)"
+        notes.append("Birth time is within ±15 min, so Lagna and Moon perspectives are blended and KP sub-lords are softened.")
+    elif p["time"] == "12:00:00":
         level = "Approximate"
-        notes.append("Birth time is exactly 12:00. If that's a guess, your rising sign and house-based results may be off. Everything based on the date alone (Moon sign, Chinese pillars, day scores) is still reliable.")
+        notes.append("Birth time is exactly 12:00. If that's a guess, switch Birth-Time Accuracy to Approximate/Unknown in Edit Profile for Moon-First Safe Mode.")
     la = chart["parashari"]["lagna"]["lon"] % 30
-    if la < 1 or la > 29:
+    if prec == "exact" and (la < 1 or la > 29):
         level = "Approximate"
         notes.append("Your rising sign is within 1 degree of a sign boundary, so a few minutes of birth-time error could change it.")
     mo = chart["parashari"]["grahas"]["Moon"]["lon"] % 30
     if mo < 0.5 or mo > 29.5:
         notes.append("Your Moon is very close to a sign boundary; Moon-sign results depend on exact birth time.")
-        level = "Approximate"
+        if level == "High":
+            level = "Approximate"
     if not notes:
-        notes.append("Birth details look precise, so results should be reliable.")
+        notes.append("Birth details look precise, so full Lagna, Dasha, and KP results are active.")
     return {"level": level, "notes": notes}
 
 

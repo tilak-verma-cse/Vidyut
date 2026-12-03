@@ -41,7 +41,7 @@
         const checkins = loadJson("vidyut_checkins_v1", {})[pid] || [];
         body.innerHTML = `
           <div class="hero-banner mb-16"><div>
-            <div class="card-kicker">${esc(L.weekday)} ${esc(L.date)} · ${esc(L.category_label)}</div>
+            <div class="card-kicker">${esc(L.weekday)} ${esc(L.date)} · ${esc(L.category_label)} ${L.confidence && L.confidence.level && L.confidence.level.startsWith("Moon-First") ? `<span class="pill yellow">Moon-First Safe Mode</span>` : ""}</div>
             <h1 style="font-size:28px">${esc(L.headline)}</h1>
             <p class="sub" style="font-size:15px">${esc(L.advice)}</p></div>
             <div style="text-align:center"><div class="big-num" style="color:${barColor(L.score)}">${L.score}</div><div class="sub">out of 100</div></div></div>
@@ -124,7 +124,7 @@
       const H = R.hero;
       root.innerHTML = `
         <div class="hero-banner mb-16"><div>
-          <div class="card-kicker">Deep Core Reading · ${esc(H.place)}</div>
+          <div class="card-kicker">Deep Core Reading · ${esc(H.place)} ${H.precision_mode === "moon_first" ? `<span class="pill yellow">Moon-First Safe Mode</span>` : H.precision_mode === "blended" ? `<span class="pill blue">Blended (±15m)</span>` : `<span class="pill green">Exact Mode</span>`}</div>
           <h1 style="font-size:28px">${esc(H.name)}</h1>
           <p class="sub"><b>Rising:</b> ${esc(H.rising)} · <b>Moon:</b> ${esc(H.moon)} · <b>Chapter:</b> ${esc(H.active_chapter)}</p>
           <p class="sub" style="margin-top:4px">${esc(H.chapter_dates)} · <b>BaZi:</b> ${esc(H.bazi_core)}</p></div>
@@ -189,7 +189,7 @@
         document.getElementById("pf-out").innerHTML = `${acc !== null ? `<div class="card green mb-16"><div class="card-kicker">Accuracy Score</div><h2>${acc}% across ${vals.length} rated windows</h2></div>` : ""}
           <div class="grid-2">${PROOF.pastData.predictions.map((w) => {
             const cur = r[w.id] || "";
-            return `<div class="card mb-16"><div style="display:flex;justify-content:space-between;"><span class="card-kicker">${esc(w.window)}</span><span class="pill blue">${w.systems_agreed} systems</span></div>
+            return `<div class="card mb-16"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span class="card-kicker">${esc(w.window)}</span><div style="display:flex;gap:4px;">${w.active_chapter ? `<span class="pill">${esc(w.active_chapter)}</span>` : ""}<span class="pill blue">${w.systems_agreed} systems</span></div></div>
               <h3 style="margin:4px 0">${esc(w.headline)}</h3><p class="sub" style="font-size:13.5px;margin-bottom:8px">${esc(w.what_it_felt_like)}</p>
               <details class="fold" style="margin-bottom:10px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Why the sky says this</summary><ul style="margin:6px 0 0 18px;font-size:12.5px">${w.proof_signals.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>
               <div style="display:flex;gap:6px;"><button class="btn sm ${cur === "spot" ? "green" : ""}" data-r="spot" data-id="${esc(w.id)}">Spot On</button><button class="btn sm ${cur === "close" ? "yellow" : ""}" data-r="close" data-id="${esc(w.id)}">Close</button><button class="btn sm ${cur === "miss" ? "red" : ""}" data-r="miss" data-id="${esc(w.id)}">Missed</button></div></div>`;
@@ -211,17 +211,26 @@
           <div class="card"><div class="card-kicker">Likely Scenarios</div><ul style="margin-left:18px;font-size:13.5px">${(p.likely_scenarios || p.signals).map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>`;
       };
     } else {
-      body.innerHTML = `<div class="card mb-16"><div class="card-kicker">Mini Birth-Time Check (±45 min)</div>
+      body.innerHTML = `<div class="card mb-16"><div class="card-kicker">Birth-Time Check &amp; Calibrator</div>
+        <div class="ctrl-row" style="margin-bottom:10px;">
+          <div><label>Quick Rising-Sign Vibe</label><select id="rc-vibe"><option value="">Skip / Not sure</option><option value="action">Direct &amp; Action-first (Aries/Leo/Sag)</option><option value="steady">Calm &amp; Grounded (Taurus/Virgo/Cap)</option><option value="curious">Quick &amp; Curious (Gemini/Libra/Aqua)</option><option value="deep">Perceptive &amp; Intense (Cancer/Scorpio/Pisces)</option></select></div>
+          <div><label>Search Range</label><select id="rc-win"><option value="45">&plusmn;45 min</option><option value="120">&plusmn;2 hours</option></select></div>
+        </div>
         ${PROOF.rectEvents.map((ev, i) => `<div class="ctrl-row" style="margin-bottom:8px;"><div><label>Event ${i + 1}</label><input type="date" class="rc-d" data-i="${i}" value="${esc(ev.date)}"></div>
           <div><label>Type</label><select class="rc-c" data-i="${i}">${CATS.map(([k, l]) => `<option value="${k}" ${ev.category === k ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>`).join("")}
-        <button class="btn blue" id="rc-go">Check Birth Time</button></div><div id="rc-out"></div>`;
+        <div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn blue" id="rc-go">Check Birth Time</button>${PROOF.rectEvents.length < 4 ? `<button class="btn sm" id="rc-add">+ Add Event</button>` : ""}</div></div><div id="rc-out"></div>`;
       body.querySelectorAll(".rc-d").forEach((el) => el.onchange = () => { PROOF.rectEvents[el.dataset.i].date = el.value; });
       body.querySelectorAll(".rc-c").forEach((el) => el.onchange = () => { PROOF.rectEvents[el.dataset.i].category = el.value; });
+      const addBtn = document.getElementById("rc-add");
+      if (addBtn) addBtn.onclick = () => { PROOF.rectEvents.push({ date: "2023-06-15", category: "career" }); renderProof(root); };
       document.getElementById("rc-go").onclick = async () => {
-        const r = (await post("/api/proof/rectify", { profile: prof, events: PROOF.rectEvents })).rectify;
+        const r = (await post("/api/proof/rectify", { profile: prof, events: PROOF.rectEvents, rising_vibe: document.getElementById("rc-vibe").value, window_min: Number(document.getElementById("rc-win").value) })).rectify;
         const maxS = Math.max(1, ...r.candidates.map((c) => c.score));
-        document.getElementById("rc-out").innerHTML = `<div class="card ${r.best_offset_min === 0 ? "green" : "yellow"} mb-16"><div class="card-kicker">${esc(r.verdict)}</div><h2>${esc(r.summary)}</h2></div>
+        const canApply = pid !== "sample" && r.best_offset_min !== 0;
+        document.getElementById("rc-out").innerHTML = `<div class="card ${r.best_offset_min === 0 ? "green" : "yellow"} mb-16"><div class="card-kicker">${esc(r.verdict)}</div><h2>${esc(r.summary)}</h2>${canApply ? `<button class="btn sm blue" id="rc-apply" style="margin-top:8px;">Apply ${esc(r.best_time)} to Profile</button>` : ""}</div>
           <div class="card"><div class="rectify-chart">${r.candidates.map((c) => `<div class="rc-bar-col ${c.offset_min === r.best_offset_min ? "best" : ""}"><div class="rc-bar" style="height:${Math.max(10, Math.round((c.score / maxS) * 90))}px"></div><span>${c.offset_min === 0 ? "0m" : c.offset_min}</span></div>`).join("")}</div></div>`;
+        const ap = document.getElementById("rc-apply");
+        if (ap) ap.onclick = async () => { await A().applyRectifiedTime(r.best_hour, r.best_minute); renderProof(root); };
       };
     }
   }
@@ -312,9 +321,20 @@
     const body = document.getElementById("pr-body");
 
     if (PRO_S.tab === "kundali") {
-      body.innerHTML = `<div class="grid-2"><div class="svg-stage">${PRO_S.style === "north" ? VidyutSVG.renderNorthIndianKundali(pa, PRO_S.varga, 1) : VidyutSVG.renderSouthIndianKundali(pa, PRO_S.varga, 1)}</div>
-        <div class="card"><div class="card-kicker">Planetary Positions (${PRO_S.varga})</div><div class="table-wrap"><table class="data-table"><tr><th>Planet</th><th>Pos</th><th>H</th><th>Dignity</th></tr>
-          ${Object.entries(pa.grahas).map(([k, v]) => `<tr><td><b>${esc(k)}</b></td><td class="mono">${esc(v.dms)}</td><td>H${v.house}</td><td>${esc(v.dignity)}</td></tr>`).join("")}</table></div></div></div>`;
+      body.innerHTML = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <div class="seg-tabs" id="pr-varga">${["D1", "D9", "D10"].map((v) => `<button class="seg-tab ${PRO_S.varga === v ? "active" : ""}" data-v="${v}">${v === "D1" ? "D1 Birth" : v === "D9" ? "D9 Navamsha" : "D10 Career"}</button>`).join("")}</div>
+          <div class="seg-tabs" id="pr-style"><button class="seg-tab ${PRO_S.style === "north" ? "active" : ""}" data-s="north">North</button><button class="seg-tab ${PRO_S.style === "south" ? "active" : ""}" data-s="south">South</button></div>
+        </div>
+        <div class="grid-2"><div class="svg-stage">${PRO_S.style === "north" ? VidyutSVG.renderNorthIndianKundali(pa, PRO_S.varga, 1) : VidyutSVG.renderSouthIndianKundali(pa, PRO_S.varga, 1)}</div>
+        <div class="card"><div class="card-kicker">Planetary Positions (${PRO_S.varga})</div><div class="table-wrap"><table class="data-table"><tr><th>Planet</th><th>Pos</th><th>H</th><th>Dignity</th><th>Strength</th><th>BAV</th><th>Tags</th></tr>
+          ${Object.entries(pa.grahas).map(([k, v]) => {
+            const tags = [v.vargottama ? "Vargottama" : "", v.combust ? "Combust" : "", v.neecha_bhanga ? "Neecha Bhanga" : ""].filter(Boolean).join(", ") || "-";
+            const hShow = PRO_S.varga === "D10" ? (v.d10_house || v.house) : (PRO_S.varga === "D9" ? v.d9_house : v.house);
+            const dShow = PRO_S.varga === "D10" ? (v.d10_dignity || v.dignity) : (PRO_S.varga === "D9" ? (v.d9_dignity || v.dignity) : v.dignity);
+            return `<tr><td><b>${esc(k)}</b></td><td class="mono">${esc(v.dms)}</td><td>H${hShow}</td><td>${esc(dShow)}</td><td><span class="pill ${(v.strength_score || 55) >= 68 ? "green" : (v.strength_score || 55) < 46 ? "red" : ""}">${v.strength_score ?? 55}</span></td><td class="mono">${v.bav_natal ?? 4}/8</td><td class="sub">${esc(tags)}</td></tr>`;
+          }).join("")}</table></div></div></div>`;
+      body.querySelectorAll("#pr-varga .seg-tab").forEach((b) => b.onclick = () => { PRO_S.varga = b.dataset.v; renderPro(root); });
+      body.querySelectorAll("#pr-style .seg-tab").forEach((b) => b.onclick = () => { PRO_S.style = b.dataset.s; renderPro(root); });
     } else if (PRO_S.tab === "dasha") {
       body.innerHTML = `<div class="grid-2"><div class="card"><div class="card-kicker">Vimshottari Mahadasha</div>${pa.vimshottari.map((m) => `<div style="padding:6px 0;border-bottom:1px dashed var(--dot);"><b>${esc(m.lord)}</b> <span class="mono sub">${esc(m.start)} &rarr; ${esc(m.end)}</span></div>`).join("")}</div>
         <div class="card"><div class="card-kicker">KP House Cusps</div><div class="table-wrap"><table class="data-table"><tr><th>Cusp</th><th>Pos</th><th>Sub-Lord</th></tr>${kp.cusps.map((cu) => `<tr><td>H${cu.cusp}</td><td class="mono">${esc(cu.dms)}</td><td><b>${esc(cu.sub_lord)}</b></td></tr>`).join("")}</table></div></div></div>`;

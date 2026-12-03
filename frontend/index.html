@@ -105,6 +105,13 @@
       <div><label>Birth Date</label><input id="p-date" type="date" value="2000-01-01"></div>
       <div><label>Birth Time (24h)</label><input id="p-time" type="time" step="1" value="12:00:00"></div>
     </div>
+    <label>Birth-Time Accuracy</label>
+    <select id="p-precision">
+      <option value="exact">Exact (birth certificate / hospital record)</option>
+      <option value="approx_15m">Within &plusmn;15 min (blends Rising &amp; Moon)</option>
+      <option value="approx_1h">Approximate &plusmn;1 hr (Moon-First Safe Mode)</option>
+      <option value="unknown">Unknown birth time (Moon-First Safe Mode)</option>
+    </select>
     <label>Birth City (type to search or Lookup Web)</label>
     <div style="display:flex; gap:6px;">
       <input id="p-city-search" placeholder="Search city e.g. Narnaul, Delhi, Mumbai..." oninput="VidyutApp.filterCities(this.value)">

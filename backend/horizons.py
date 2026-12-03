@@ -13,15 +13,15 @@ import swisseph as swe
 import engine
 
 TARABALA_NAMES = [
-    (1, "Mirror Spark (Self & Focus)", 0),
-    (2, "Windfall Flow (Growth & Ease)", 8),
-    (3, "Crosswind Alert (Friction & Pacing)", -8),
-    (4, "Safe Harbor (Comfort & Recharge)", 6),
-    (5, "Speed-Bump Beat (Patience & Check)", -7),
-    (6, "Mastery Flow (Execution & Wins)", 9),
-    (7, "Low-Battery Dip (Rest & Protect)", -11),
-    (8, "Ally Current (Support & Teamwork)", 7),
-    (0, "Super-Ally Surge (Peak Synergy)", 10),
+    (1, "Janma (Self-Focus Day)", 0),
+    (2, "Sampat (Growth & Gain)", 8),
+    (3, "Vipat (Watch Friction)", -8),
+    (4, "Kshema (Comfort & Ease)", 6),
+    (5, "Pratyak (Double-Check Pace)", -7),
+    (6, "Sadhana (Smooth Execution)", 9),
+    (7, "Naidhana (Rest & Low-Stakes)", -11),
+    (8, "Mitra (Support & Teamwork)", 7),
+    (0, "Parama Mitra (Peak Support)", 10),
 ]
 
 DAY_OFFICERS = [
@@ -102,7 +102,8 @@ def _compute_single_day(chart, dt_obj):
     prof = chart["profile"]
     dk = (
         prof["dob"], prof["time"], prof["tz"], prof["lat"],
-        prof["lon"], prof.get("alt", 300.0), prof["gender"], dt_obj.isoformat(),
+        prof["lon"], prof.get("alt", 300.0), prof["gender"],
+        prof.get("birth_precision", "exact"), dt_obj.isoformat(),
     )
     if dk in _DAY_CACHE:
         return copy.deepcopy(_DAY_CACHE[dk])
@@ -195,7 +196,7 @@ def _compute_single_day(chart, dt_obj):
         bazi_pts -= 4
     bazi_pts = max(-12, min(12, bazi_pts))
 
-    # Tight Tropical inner-planet transits (<= 2 deg)
+    # Tight Tropical inner-planet transits (<= 2 deg) + Sidereal Moon-to-Natal contacts (<= 4 deg)
     natal_trp = chart["hellenistic"]["ws_planets"]
     inner_hits = []
     transit_pts = 0
@@ -208,12 +209,49 @@ def _compute_single_day(chart, dt_obj):
                     inner_hits.append(f"Sky {tp} {aname} birth {np_name} ({abs(sep-ang):.1f}°)")
                     transit_pts += pts if tp != "Mars" or aname in ("flow", "spark") else -2
 
-    # Compute Daily Vidyut Charge (0..100) + Transparent Breakdown
+    for np_name, pts in (("Jupiter", 3), ("Venus", 3), ("Saturn", -3), ("Rahu", -3), ("Ketu", -3)):
+        sep_m = engine.ang_sep(moon_l, para["grahas"][np_name]["lon"])
+        if sep_m <= 4.0:
+            transit_pts += pts
+            inner_hits.append(f"Moon aligned with birth {np_name} ({sep_m:.1f}°)")
+
+    # Moon BAV, Gochar Vedha, & Active Chapter / Slow-Transit Climate
+    moon_bav = para["bav"]["Moon"][m_sign]
+    moon_bav_pts = max(-8, min(8, (moon_bav - 4) * 3))
+    sav_pts = max(-5, min(6, round((sav_bindus - 28) * 0.7)))
+
+    MOON_VEDHA = {1: 5, 3: 9, 6: 12, 7: 2, 10: 4, 11: 8}
+    vedha_by = None
     cb_pts = 8 if chandrabala_h in CHANDRABALA_FAV else (1 if chandrabala_h in CHANDRABALA_NEUT else (-12 if chandrabala_h == 8 else -6))
-    sav_pts = max(-8, min(10, round((sav_bindus - 28) * 1.2)))
+    if chandrabala_h in MOON_VEDHA:
+        vh = MOON_VEDHA[chandrabala_h]
+        for tp in ("Sun", "Mars", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu"):
+            if ((sid[tp]["sign"] - natal_moon_sign) % 12) + 1 == vh:
+                vedha_by = tp
+                cb_pts = 2
+                break
+
+    vim_now = engine.active_vimshottari(para, jd, tz)
+    ad_role, _ = engine.lagna_functional_role(natal_lagna_sign, vim_now["ad"])
+    ad_str = (para["grahas"].get(vim_now["ad"]) or {}).get("strength_score", 55)
+    sat_m = ((sid["Saturn"]["sign"] - natal_moon_sign) % 12) + 1
+    sat_bav = para["bav"]["Saturn"][sid["Saturn"]["sign"]]
+    jup_m = ((sid["Jupiter"]["sign"] - natal_moon_sign) % 12) + 1
+    jup_bav = para["bav"]["Jupiter"][sid["Jupiter"]["sign"]]
+    climate_pts = 0
+    if ad_role in ("Yogakaraka", "Core Benefic") or ad_str >= 70:
+        climate_pts += 2
+    elif ad_role == "Testing / Karmic" or ad_str <= 38:
+        climate_pts -= 2
+    if sat_m in (12, 1, 2, 8):
+        climate_pts += (-1 if sat_bav >= 5 else -3)
+    if jup_m in (2, 5, 7, 9, 11):
+        climate_pts += (4 if jup_bav >= 5 else 3)
+    climate_pts = max(-6, min(6, climate_pts))
+
     officer_adj = round(officer_pts * 0.4, 1)
     clamped_tr = max(-7, min(7, transit_pts))
-    score = int(max(20, min(95, round(50 + tara_pts + cb_pts + sav_pts + bazi_pts + officer_adj + clamped_tr))))
+    score = int(max(20, min(95, round(50 + tara_pts + cb_pts + moon_bav_pts + sav_pts + bazi_pts + officer_adj + clamped_tr + climate_pts))))
 
     if score >= 74:
         vibe = "Peak Charge"
@@ -225,17 +263,21 @@ def _compute_single_day(chart, dt_obj):
     dos = []
     watch = []
     if tara_pts > 0:
-        dos.append(f"Ride today's {tara_name.split('(')[0].strip()} wave for key tasks")
+        dos.append(f"Ride today's {tara_name.split('(')[0].strip()} star alignment for key tasks")
     else:
         watch.append(f"{tara_name} — avoid forced gambles or rushed agreements")
-    if chandrabala_h in CHANDRABALA_FAV:
-        dos.append(f"Mind Sync in Sector {chandrabala_h} backs outreach & clear execution")
+    if chandrabala_h in CHANDRABALA_FAV and not vedha_by:
+        dos.append(f"Moon in House {chandrabala_h} from your birth Moon supports outreach & clear execution")
+    elif vedha_by:
+        watch.append(f"Moon's support is partly blocked by {vedha_by} today — double-check details")
     elif chandrabala_h == 8:
-        watch.append("Low Mind Sync Phase (Sector 8) — prioritize rest & low-stakes work")
-    if sav_bindus >= 30:
-        dos.append(f"High Zone Battery ({sav_bindus} pts) in {sid['Moon']['sign_name']} backs confidence")
+        watch.append("Moon is 8th from your birth Moon — prioritize rest & low-stakes work")
+    if moon_bav >= 5:
+        dos.append(f"Strong Moon Ashtakavarga ({moon_bav}/8) in {sid['Moon']['sign_name']} backs confidence")
     if bazi["useful_gods"]:
-        dos.append(f"Lean into Balancing Elements ({', '.join(bazi['useful_gods'][:2])})")
+        dos.append(f"Lean into your supportive elements ({', '.join(bazi['useful_gods'][:2])})")
+
+    prec_mode = "moon_first" if prof.get("birth_precision", "exact") in ("approx_1h", "unknown") else "full"
 
     out = {
         "date": dt_obj.isoformat(),
@@ -243,10 +285,13 @@ def _compute_single_day(chart, dt_obj):
         "vara_lord": vara_lord,
         "score": score,
         "vibe": vibe,
+        "precision_mode": prec_mode,
+        "moon_bav_bindus": moon_bav,
+        "vedha_by": vedha_by,
         "score_breakdown": {
             "baseline": 50, "tarabala": tara_pts, "chandrabala": cb_pts,
-            "sav": sav_pts, "bazi": bazi_pts, "officer": officer_adj,
-            "transits": clamped_tr,
+            "moon_bav": moon_bav_pts, "sav": sav_pts, "bazi": bazi_pts,
+            "officer": officer_adj, "transits": clamped_tr, "climate": climate_pts,
         },
         "sunrise": engine.jd_to_datetime_str(sr, tz).split(" ")[1][:5],
         "sunset": engine.jd_to_datetime_str(ss, tz).split(" ")[1][:5],
@@ -512,7 +557,8 @@ def compute_horizons(chart, ref_date_str=None, year_override=None):
     prof = chart["profile"]
     ck = (
         prof["dob"], prof["time"], prof["tz"], prof["lat"],
-        prof["lon"], prof.get("alt", 300.0), prof["gender"], ref_str, yr,
+        prof["lon"], prof.get("alt", 300.0), prof["gender"],
+        prof.get("birth_precision", "exact"), ref_str, yr,
     )
     if ck in _HORIZON_CACHE:
         return copy.deepcopy(_HORIZON_CACHE[ck])

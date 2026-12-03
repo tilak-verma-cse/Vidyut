@@ -84,21 +84,23 @@ window.VidyutSVG = (function () {
 
   function renderNorthIndianKundali(parashari, varga, selectedHouse) {
     const isD9 = varga === "D9";
+    const isD10 = varga === "D10";
     const lagnaLon = parashari.lagna.lon;
-    const d9LagnaSign = (() => {
+    const d9LagnaSign = parashari.d9_lagna_sign ?? (() => {
       const s = parashari.lagna.sign;
       const d = lagnaLon % 30;
       const pada = Math.floor(d / (30 / 9));
       const start = { 0: 0, 1: 9, 2: 6, 3: 3 }[s % 4];
       return (start + pada) % 12;
     })();
-    const baseSign = isD9 ? d9LagnaSign : parashari.lagna.sign;
+    const baseSign = isD10 ? (parashari.d10_lagna_sign ?? parashari.lagna.sign) : (isD9 ? d9LagnaSign : parashari.lagna.sign);
 
     const byHouse = {};
     for (let h = 1; h <= 12; h++) byHouse[h] = [];
     Object.entries(parashari.grahas).forEach(([p, g]) => {
-      const hh = isD9 ? g.d9_house : g.house;
-      byHouse[hh].push({ name: p, label: formatPlanetChip(p, g), color: planetChipColor(g.dignity) });
+      const hh = isD10 ? (g.d10_house || g.house) : (isD9 ? g.d9_house : g.house);
+      const dig = isD10 ? (g.d10_dignity || g.dignity) : (isD9 ? (g.d9_dignity || g.dignity) : g.dignity);
+      byHouse[hh].push({ name: p, label: formatPlanetChip(p, { ...g, dignity: dig }), color: planetChipColor(dig) });
     });
 
     // Polygon definitions on 400x340 diamond chart
@@ -149,13 +151,14 @@ window.VidyutSVG = (function () {
 
   function renderSouthIndianKundali(parashari, varga, selectedHouse) {
     const isD9 = varga === "D9";
+    const isD10 = varga === "D10";
     const lagnaLon = parashari.lagna.lon;
-    const d9LagnaSign = (() => {
+    const d9LagnaSign = parashari.d9_lagna_sign ?? (() => {
       const s = parashari.lagna.sign;
       const pada = Math.floor((lagnaLon % 30) / (30 / 9));
       return ({ 0: 0, 1: 9, 2: 6, 3: 3 }[s % 4] + pada) % 12;
     })();
-    const lagnaSign = isD9 ? d9LagnaSign : parashari.lagna.sign;
+    const lagnaSign = isD10 ? (parashari.d10_lagna_sign ?? parashari.lagna.sign) : (isD9 ? d9LagnaSign : parashari.lagna.sign);
 
     // 4x4 grid positions (col, row) for Pisces(11) -> Aquarius(10)
     const signCoords = {
@@ -166,8 +169,9 @@ window.VidyutSVG = (function () {
     const bySign = {};
     for (let s = 0; s < 12; s++) bySign[s] = [];
     Object.entries(parashari.grahas).forEach(([p, g]) => {
-      const sg = isD9 ? g.d9_sign : g.sign;
-      bySign[sg].push({ label: formatPlanetChip(p, g), color: planetChipColor(g.dignity) });
+      const sg = isD10 ? (g.d10_sign ?? g.sign) : (isD9 ? g.d9_sign : g.sign);
+      const dig = isD10 ? (g.d10_dignity || g.dignity) : (isD9 ? (g.d9_dignity || g.dignity) : g.dignity);
+      bySign[sg].push({ label: formatPlanetChip(p, { ...g, dignity: dig }), color: planetChipColor(dig) });
     });
 
     const w = 92, h = 78, ox = 16, oy = 14;
