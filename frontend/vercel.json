@@ -1,12 +1,16 @@
 {
+  "functions": {
+    "api/chat.js": { "maxDuration": 45 },
+    "api/health.js": { "maxDuration": 25 }
+  },
   "rewrites": [
     {
       "source": "/health",
-      "destination": "https://vidyut-api-oyld.onrender.com/health"
+      "destination": "/api/health"
     },
     {
-      "source": "/api/:path*",
-      "destination": "https://vidyut-api-oyld.onrender.com/api/:path*"
+      "source": "/api/(?!chat$|health$)(.*)",
+      "destination": "https://vidyut-api-oyld.onrender.com/api/$1"
     }
   ]
 }

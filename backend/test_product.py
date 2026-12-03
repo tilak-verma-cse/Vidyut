@@ -186,8 +186,8 @@ def test_chatbot_horizons_and_vidyut_llm(chart):
         assert res["backend_used"] == "vidyut-llm (vidyut-astro-1.5b)"
         assert res["reply"] == "Vidyut LLM grounded synthesis verified."
         assert captured["path"] == "/v1/chat/completions"
-        assert captured["payload"]["temperature"] == 0.15
-        assert "STRICT VIDYUT RULE" in captured["payload"]["messages"][0]["content"]
+        assert captured["payload"]["temperature"] == 0.3
+        assert "MASTER ASTROLOGER RULES" in captured["payload"]["messages"][0]["content"]
         print("PASS test_chatbot_horizons_and_vidyut_llm (Core + HF Vidyut LLM)")
     finally:
         if prev_url is None:
@@ -275,7 +275,7 @@ def test_http_security_and_routes():
             headers={"Content-Type": "application/json"},
             method="POST",
         ), timeout=5).read())
-        assert "STRICT VIDYUT RULE" in ctx_res["system_prompt"]
+        assert "MASTER ASTROLOGER RULES" in ctx_res["system_prompt"]
         assert "2027-06-15" in ctx_res["live_dates_computed"]
         assert ctx_res["citations"] and len(ctx_res["fallback_reply"]) > 150
 
@@ -335,7 +335,7 @@ def test_synthetic_dataset_generator():
     for row in rows:
         roles = [m["role"] for m in row["messages"]]
         assert roles == ["system", "user", "assistant"]
-        assert "STRICT VIDYUT RULE" in row["messages"][0]["content"]
+        assert "MASTER ASTROLOGER RULES" in row["messages"][0]["content"]
         assert len(row["messages"][2]["content"]) > 40
     print("PASS test_synthetic_dataset_generator (6 ChatML rows)")
 

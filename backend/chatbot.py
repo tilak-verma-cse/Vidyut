@@ -236,10 +236,10 @@ def call_vidyut_llm(url, messages, model="vidyut-astro-1.5b", token=None):
     endpoint = url.rstrip("/")
     if not endpoint.endswith("/v1/chat/completions"):
         endpoint = f"{endpoint}/v1/chat/completions"
-    headers = {"Content-Type": "application/json"}
+    headers = {"Content-Type": "application/json", "User-Agent": "Vidyut/2.0"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
-    payload = {"model": model, "messages": messages, "temperature": 0.15, "max_tokens": 1200}
+    payload = {"model": model, "messages": messages, "temperature": 0.3, "max_tokens": 1500}
     req = urllib.request.Request(endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
     with urllib.request.urlopen(req, timeout=50) as resp:
         return json.loads(resp.read().decode("utf-8"))["choices"][0]["message"]["content"]
@@ -260,7 +260,7 @@ def _call_cloud_llm(messages):
 
     groq = os.environ.get("GROQ_API_KEY", "").strip()
     if groq:
-        m = os.environ.get("GROQ_MODEL", "llama-3.3-70b-versatile")
+        m = os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b")
         return call_vidyut_llm("https://api.groq.com/openai", messages, model=m, token=groq), f"groq ({m})"
 
     oai = os.environ.get("OPENAI_API_KEY", "").strip()
@@ -273,29 +273,81 @@ def _call_cloud_llm(messages):
 
 def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
     prof = chart["profile"]
-    dr = astro_deep.deep_reading(chart, hor_info["ref_date"])
+    para = chart["parashari"]
+    bazi = chart["bazi"]
+    kp = chart["kp"]
+    ref_str = hor_info["ref_date"]
+    dr = astro_deep.deep_reading(chart, ref_str)
+    fr = astro_deep.functional_roles(chart)
+    prec_mode = dr["hero"].get("precision_mode", "exact")
+
     blocks = [
-        f"You are Vidyut, a warm, clear, plain-English astrologer speaking directly to {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
-        "STRICT VIDYUT RULE: Speak like a smart, empathetic human—never dump raw JSON or robot telemetry. Never use made-up jargon like 'Apex Spark', 'Static Drift', 'Star Beat', 'Zone Battery', or 'Circuit Map'. Use real, simple English and cite the actual houses, planets, and dasha chapters below.",
+        f"You are Vidyut, an elite master Vedic (Parashari + Bhrigu Nandi Nadi + KP) and Chinese BaZi astrologer speaking directly to {prof['name']} ({prof['dob']} {prof['time']} at {prof['place']}).",
+        "MASTER ASTROLOGER RULES:",
+        "1. NEVER write vague horoscope platitudes ('you value loyalty', 'trust steady effort', 'big changes await'). Be razor-sharp, concrete, and specific.",
+        "2. Always synthesize 3+ layers together: D1 + D9 + D10 + Graha Drishti aspects + BNN degree locks + Vimshottari MD-AD-PD + Double Transit.",
+        "3. Lead with the sharpest real-world deduction FIRST in clear everyday English (exact career fields, partner traits, family dynamics, physical tendencies, or exact Month-Year windows), then briefly cite the 2-3 planetary combos proving it.",
+        "4. Cite ONLY placements, degrees, and dates from the Master Dossier below (zero hallucinated placements). Be honest that astrology maps strong probabilities, not rigid fate.",
+        "5. Never use made-up jargon ('Apex Spark', 'Static Drift', 'Star Beat', 'Zone Battery', 'Circuit Map').",
+        "6. If precision_mode is 'moon_first', rely strictly on Moon Chart (Chandra Lagna), Nakshatra, Dasha, BNN Trikonas, and BaZi — do NOT rely on fragile Rising/KP cusps.",
         "",
-        f"Rising: {dr['hero']['rising']} | Moon: {dr['hero']['moon']} | Active Chapter: {dr['hero']['active_chapter']} | Precision: {dr['hero'].get('precision_mode', 'exact')}",
-        "Key Yogas: " + "; ".join(f"{y['name']}: {y['plain']}" for y in dr["hero"]["yogas"]),
-        "Live Transits: " + " | ".join(dr["transits"]),
+        "=== MASTER ASTROLOGICAL DOSSIER ===",
+        f"Precision: {prec_mode} | Rising: {dr['hero']['rising']} | Moon: {dr['hero']['moon']} | Active Chapter: {dr['hero']['active_chapter']}",
+        f"Jaimini: AK={para['jaimini']['chara_karakas']['Atmakaraka (AK)']['planet']}, AmK={para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']}, DK={para['jaimini']['chara_karakas']['Darakaraka (DK)']['planet']}, AL={para['jaimini']['arudha_lagna']}",
+        f"BaZi: Day Master={bazi['day_master']} | Useful Gods={', '.join(bazi['useful_gods'])} | Pillars=" + ", ".join(f"{p['name']}:{p['py']}" for p in bazi["pillars"]),
         "",
-        "=== DEEP READING CONTEXT ===",
+        "--- 9 Planets (D1 / D9 / D10 / Aspects / Strength) ---",
     ]
-    for ch in retrieved_chunks:
-        blocks.append(f"[{ch['source']}] {ch['text']}")
+    for p in engine.PLANETS_9:
+        g = para["grahas"][p]
+        r = fr["roles"].get(p, {})
+        asp = sorted(engine.vedic_aspected_houses(p, g["house"]) - {g["house"]})
+        flags = [f for f, cond in (("Retro", g.get("retro")), ("Combust", g.get("combust")), ("Vargottama", g.get("vargottama")), ("NeechaBhanga", g.get("neecha_bhanga"))) if cond]
+        blocks.append(
+            f"{p}: H{g['house']} {g['sign_name']} {g['deg_in_sign']:.1f}° ({g['nakshatra']} P{g['pada']}) | Rules H{r.get('owns', [])} ({r.get('role', '')}) | Aspects H{asp} | D1={g['dignity']} D9={g['d9_sign_name']}({g.get('d9_dignity', '')}) D10={g.get('d10_sign_name', '')}({g.get('d10_dignity', '')}) | Str={g.get('strength_score', 55)}/100 BAV={g.get('bav_natal', 4)}/8 {'[' + ','.join(flags) + ']' if flags else ''}"
+        )
+
+    blocks.append("")
+    blocks.append("--- BNN Degree Locks & Technical Markers ---")
+    locks = forensic._bnn_locks(para)
+    if locks:
+        blocks.append("BNN Trikona Locks: " + " | ".join(l["plain"] for l in locks[:4]))
+    blocks.append("SAV by House: " + ", ".join(f"H{h}={para['sav_by_house'][h]}" for h in range(1, 13)))
+    if prec_mode != "moon_first":
+        blocks.append("KP Cusp Sub-Lords: " + ", ".join(f"H{c['cusp']}={c['sub_lord']}" for c in kp["cusps"]))
+
+    blocks.append("")
+    blocks.append("--- Vimshottari Mahadasha & Antardasha Timeline ---")
+    by_yr = int(prof["dob"].split("-")[0])
+    for md in para["vimshottari"]:
+        s_yr = int(md["start"].split("-")[0])
+        if s_yr - by_yr > 68:
+            break
+        ads_txt = ", ".join(f"{ad['lord']}({ad['start'][:7]}..{ad['end'][:7]})" for ad in md["ads"])
+        blocks.append(f"MD {md['lord']} ({md['start']}..{md['end']}): {ads_txt}")
+
+    blocks.append("")
+    blocks.append("Key Yogas: " + "; ".join(f"{y['name']}: {y['plain']}" for y in dr["hero"]["yogas"]))
+    blocks.append("Live Transits: " + " | ".join(dr["transits"]))
+
     try:
-        fs = forensic.forensic_scan(chart, hor_info["ref_date"])
+        fs = forensic.forensic_scan(chart, ref_str)
         pp = fs["primary_physical"]
-        cw = ", ".join(f"{w['month_year']} (Age {w['age']})" for w in fs["childhood_windows"][:2])
-        yw = ", ".join(f"{w['month_year']} (Age {w['age']})" for w in fs["youth_adult_windows"][:2])
-        blocks.append("")
-        blocks.append("=== FORENSIC SIGNATURES ===")
-        blocks.append(f"Primary Physical Zone: {pp['body_area']} | Cause: {pp['likely_cause']} | Childhood: {cw} | Youth/Adult: {yw}")
+        cw = ", ".join(f"{w['month_year']} (Age {w['age']}, {w['chapter']})" for w in fs["childhood_windows"][:2])
+        yw = ", ".join(f"{w['month_year']} (Age {w['age']}, {w['chapter']})" for w in fs["youth_adult_windows"][:2])
+        blocks.append(f"Forensic Physical: {pp['body_area']} | Cause: {pp['likely_cause']} | Childhood: {cw} | Youth/Adult: {yw}")
     except Exception:
         pass
+
+    explicit_dates = [da for da in date_analyses if da["date"] != ref_str]
+    if explicit_dates:
+        rv = proof.reverse_date_check(chart, explicit_dates[0]["date"])
+        blocks.append(f"Queried Date {explicit_dates[0]['date']}: {rv['primary']['label']} ({rv['primary']['domain_hit']}) — {rv['primary']['plain_guess']} | Chapter: {rv['sky_snapshot']['chapter']}")
+
+    blocks.append("")
+    blocks.append("=== SECTION CONTEXT ===")
+    for ch in retrieved_chunks:
+        blocks.append(f"[{ch['source']}] {ch['text']}")
     return "\n".join(blocks)
 
 

@@ -9,6 +9,13 @@ from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 
 THIS_DIR = os.path.dirname(os.path.abspath(__file__))
 FRONTEND_DIR = os.path.join(os.path.dirname(THIS_DIR), "frontend")
+_ENV_FILE = os.path.join(os.path.dirname(THIS_DIR), ".env")
+if os.path.isfile(_ENV_FILE):
+    for _line in open(_ENV_FILE, encoding="utf-8"):
+        _line = _line.strip()
+        if _line and not _line.startswith("#") and "=" in _line:
+            _k, _v = _line.split("=", 1)
+            os.environ.setdefault(_k.strip(), _v.strip().strip('"').strip("'"))
 sys.path.insert(0, THIS_DIR)
 
 import engine

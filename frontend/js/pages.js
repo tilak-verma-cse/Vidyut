@@ -187,15 +187,18 @@
         PROOF.pastData = (await post("/api/proof/past", { profile: prof, categories: PROOF.cats, years_back: PROOF.years, date: st.refDate })).proof;
         const r = getRatings(pid), vals = Object.values(r);
         const acc = vals.length ? Math.round((vals.reduce((s, v) => s + (v === "spot" ? 1 : v === "close" ? 0.5 : 0), 0) / vals.length) * 100) : null;
-        document.getElementById("pf-out").innerHTML = `${acc !== null ? `<div class="card green mb-16"><div class="card-kicker">Accuracy Score</div><h2>${acc}% across ${vals.length} rated windows</h2></div>` : ""}
+        const pfOut = document.getElementById("pf-out");
+        if (!pfOut) return;
+        pfOut.innerHTML = `${acc !== null ? `<div class="card green mb-16"><div class="card-kicker">Accuracy Score</div><h2>${acc}% across ${vals.length} rated windows</h2></div>` : ""}
           <div class="grid-2">${PROOF.pastData.predictions.map((w) => {
             const cur = r[w.id] || "";
             return `<div class="card mb-16"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span class="card-kicker">${esc(w.window)}</span><div style="display:flex;gap:4px;">${w.active_chapter ? `<span class="pill">${esc(w.active_chapter)}</span>` : ""}<span class="pill blue">${w.systems_agreed} systems</span></div></div>
               <h3 style="margin:4px 0">${esc(w.headline)}</h3><p class="sub" style="font-size:13.5px;margin-bottom:8px">${esc(w.what_it_felt_like)}</p>
               <details class="fold" style="margin-bottom:10px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Why the sky says this</summary><ul style="margin:6px 0 0 18px;font-size:12.5px">${w.proof_signals.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>
-              <div style="display:flex;gap:6px;"><button class="btn sm ${cur === "spot" ? "green" : ""}" data-r="spot" data-id="${esc(w.id)}">Spot On</button><button class="btn sm ${cur === "close" ? "yellow" : ""}" data-r="close" data-id="${esc(w.id)}">Close</button><button class="btn sm ${cur === "miss" ? "red" : ""}" data-r="miss" data-id="${esc(w.id)}">Missed</button></div></div>`;
+              <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn sm ${cur === "spot" ? "green" : ""}" data-r="spot" data-id="${esc(w.id)}">Spot On</button><button class="btn sm ${cur === "close" ? "yellow" : ""}" data-r="close" data-id="${esc(w.id)}">Close</button><button class="btn sm ${cur === "miss" ? "red" : ""}" data-r="miss" data-id="${esc(w.id)}">Missed</button><button class="btn sm blue" data-ask-win="${esc(w.window + " (" + w.headline + ")")}">Ask AI why</button></div></div>`;
           }).join("")}</div>`;
-        document.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { setRating(pid, b.dataset.id, b.dataset.r); renderProof(root); });
+        pfOut.querySelectorAll("[data-r]").forEach((b) => b.onclick = () => { setRating(pid, b.dataset.id, b.dataset.r); renderProof(root); });
+        pfOut.querySelectorAll("[data-ask-win]").forEach((b) => b.onclick = () => A().askQuick(`Give me a deep astrological breakdown of what happened around ${b.dataset.askWin} in my chart.`));
       };
       document.getElementById("pf-go").onclick = run;
       run();
@@ -319,15 +322,15 @@
 
   // ------------------------------------------------------------ 5. AI GUIDE
   function renderAi(root) {
-    root.innerHTML = `<div class="card-head mb-16"><div><div class="card-kicker">Plain-English Astrologer <span id="ai-engine-pill" class="pill">Built-in Deep Engine</span></div><h1>AI Guide</h1></div>
+    root.innerHTML = `<div class="card-head mb-16"><div><div class="card-kicker">Master Vedic + KP + BaZi Astrologer <span id="ai-engine-pill" class="pill">Connecting...</span></div><h1>AI Guide</h1></div>
       <button class="btn sm" onclick="VidyutApp.clearChat()">New Chat</button></div>
-      <details class="fold mb-16"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Want full Cloud LLM synthesis? (Optional free Gemini / Groq key)</summary><p class="sub" style="margin-top:6px;font-size:12.5px;">Add <code>GEMINI_API_KEY</code> or <code>GROQ_API_KEY</code> in your Render environment variables to upgrade from the built-in deterministic engine to live natural-language synthesis.</p></details>
+      <details id="ai-cloud-tip" class="fold mb-16"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Want full Cloud LLM synthesis? (Optional free Gemini / Groq key)</summary><p class="sub" style="margin-top:6px;font-size:12.5px;">Add <code>GEMINI_API_KEY</code> or <code>GROQ_API_KEY</code> in your Render environment variables to upgrade from the built-in deterministic engine to live natural-language synthesis.</p></details>
       <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;height:600px;">
         <div style="padding:10px 14px;border-bottom:1.5px dashed var(--dot);display:flex;gap:6px;flex-wrap:wrap;">
-          <button class="btn sm yellow" onclick="VidyutApp.askQuick('Explain my active life chapter in simple words')">Current Chapter</button>
-          <button class="btn sm" onclick="VidyutApp.askQuick('Tell me about my career and money path')">Career &amp; Money</button>
-          <button class="btn sm" onclick="VidyutApp.askQuick('Tell me about my love life and marriage')">Love &amp; Marriage</button>
-          <button class="btn sm" onclick="VidyutApp.askQuick('How does today look for me?')">Today's Luck</button>
+          <button class="btn sm yellow" onclick="VidyutApp.askQuick('Give me a deep, specific reading of my chart: hidden patterns, strongest planetary locks, and biggest turning points.')">Deep Chart Secrets</button>
+          <button class="btn sm" onclick="VidyutApp.askQuick('What exact career fields and roles fit my chart best, and which specific years/months bring my biggest breakthroughs?')">Exact Career &amp; Rise Years</button>
+          <button class="btn sm" onclick="VidyutApp.askQuick('Describe my relationship patterns, likely partner traits, and the exact Dasha windows for love or marriage.')">Partner &amp; Love Timing</button>
+          <button class="btn sm" onclick="VidyutApp.askQuick('Point out 3 specific past turning-point periods (with months/years and likely themes) from my Dasha and transits.')">Past Events Check</button>
         </div>
         <div id="studio-feed" class="chat-feed"></div>
         <form class="chat-compose" onsubmit="VidyutApp.submitChat(event, 'studio')">
@@ -337,10 +340,12 @@
     A().renderChatFeeds();
     A().apiJson("/health").then((h) => {
       const p = document.getElementById("ai-engine-pill");
+      const tip = document.getElementById("ai-cloud-tip");
       if (p && h) {
         const cloud = (h.ai_providers || []).includes("vidyut-llm");
         p.textContent = cloud ? `Cloud LLM Active (${h.llm})` : "Built-in Deep Engine";
         p.className = cloud ? "pill green" : "pill blue";
+        if (tip && cloud) tip.style.display = "none";
       }
     }).catch(() => {});
   }

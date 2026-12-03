@@ -428,31 +428,35 @@ def _score_point(chart, target_jd, target_date_str, categories, is_daily=False, 
 
 def _build_specific_narrative(cat, r, fr, win_str):
     md, ad = r["md"], r["ad"]
+    pd = r.get("pd", "")
+    chp = f"{md}–{ad}" + (f"–{pd}" if pd else "")
     ad_r = fr["roles"].get(ad, {})
     ad_owns = ad_r.get("owns") or [1]
     ad_h = ad_r.get("house") or 1
+    ad_role = ad_r.get("role", "active")
     domain = astro_deep.HOUSE_THEMES.get(ad_h, "core priorities")
     top_sig = r["signals"][0] if r["signals"] else "multi-system alignment"
+    dt_note = f" Double Transit also hit House(s) {', '.join(map(str, r['double_transit'][:2]))}." if r.get("double_transit") else ""
     if cat == "twist":
         return (f"Plot Twist ({win_str})",
-                f"During {md}–{ad} ({ad} governs houses {' & '.join(map(str, ad_owns))} and sits in House {ad_h}: {domain}), {top_sig.lower()}. Expect a sudden external pivot rather than a slow drift.")
+                f"During {chp} ({ad} is {ad_role}, ruling H{' & H'.join(map(str, ad_owns))} from H{ad_h}: {domain}), {top_sig.lower()}.{dt_note} This marks a sharp external pivot.")
     if cat == "stress":
         return (f"Heavy Pressure ({win_str})",
-                f"In {md}–{ad}, {ad} (House {ad_h}: {domain}) came under pressure from {top_sig.lower()}, creating heavier mental load or delays.")
+                f"In {chp}, {ad} (H{ad_h}: {domain}) came under pressure from {top_sig.lower()}.{dt_note} Expect heavier workload, delays, or mental strain.")
     if cat == "win":
         return (f"Breakthrough Window ({win_str})",
-                f"During {md}–{ad}, {ad} (ruling houses {' & '.join(map(str, ad_owns))}) aligned with {top_sig.lower()}, opening smoother momentum in {domain}.")
+                f"During {chp}, {ad} ({ad_role}, ruling H{' & H'.join(map(str, ad_owns))}) aligned with {top_sig.lower()}.{dt_note} Smooth momentum opened in {domain}.")
     if cat == "love":
         return (f"Relationship Shift ({win_str})",
-                f"With {md}–{ad} active and {top_sig.lower()}, emotional focus turned toward {domain}—bringing either a new bond, a deeper commitment, or an honest turning point.")
+                f"With {chp} active and {top_sig.lower()},{dt_note} emotional focus turned toward {domain}—bringing a new bond, deeper commitment, or an honest turning point.")
     if cat == "move":
         return (f"Move / Environment Shift ({win_str})",
-                f"{md}–{ad} combined with {top_sig.lower()}, stirring restlessness or a physical/routine shift around {domain}.")
+                f"{chp} combined with {top_sig.lower()},{dt_note} stirring travel, relocation, or a routine shift around {domain}.")
     if cat == "career":
         return (f"Career & Money Pivot ({win_str})",
-                f"During {md}–{ad}, {ad} (House {ad_h}: {domain}) + {top_sig.lower()} pushed a noticeable shift in work, studies, or income.")
+                f"During {chp}, {ad} (H{ad_h}: {domain}) + {top_sig.lower()}{dt_note} pushed a noticeable shift in work, studies, or income.")
     return (f"Energy Dip ({win_str})",
-            f"Under {md}–{ad} and {top_sig.lower()}, physical stamina or sleep needed extra protection around {domain}.")
+            f"Under {chp} and {top_sig.lower()},{dt_note} physical stamina or sleep needed extra protection around {domain}.")
 
 
 def past_events(chart, categories=None, years_back=12, ref_date=None):

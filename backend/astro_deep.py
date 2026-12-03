@@ -91,6 +91,30 @@ DASHA_STORIES = {
     "Ketu": "detachment, sharp intuition, inner clarity, and letting go of what's fake",
 }
 
+CAREER_DOMAINS = {
+    "Sun": "leadership, administration, medicine, or independent authority",
+    "Moon": "product/people care, hospitality, psychology, or public-facing roles",
+    "Mars": "engineering, tech execution, defense, surgery, or competitive leadership",
+    "Mercury": "software, data/analytics, systems, writing, or commerce",
+    "Jupiter": "strategy, advisory, teaching, law, or finance",
+    "Venus": "design, media, client relations, aesthetics, or luxury/finance",
+    "Saturn": "structured engineering, operations, law, or long-term systems",
+    "Rahu": "cutting-edge tech, foreign networks, unconventional startups, or media",
+    "Ketu": "deep research, backend/coding mastery, or specialized niche work",
+}
+
+PARTNER_STYLE = {
+    "Sun": "proud, strong-willed, and independent",
+    "Moon": "nurturing, emotionally sensitive, and home-focused",
+    "Mars": "passionate, direct, and high-energy",
+    "Mercury": "witty, communicative, and intellectually sharp",
+    "Jupiter": "principled, supportive, and growth-minded",
+    "Venus": "affectionate, creative, and harmony-driven",
+    "Saturn": "serious, loyal, and steady (often maturing later or feeling like an old soul)",
+    "Rahu": "magnetic, unconventional, or from a different background",
+    "Ketu": "intensely intuitive, selective, and protective of personal space",
+}
+
 
 def functional_roles(chart):
     """Compute Lagna-specific house lordships and functional benefic/malefic roles."""
@@ -454,8 +478,8 @@ def deep_reading(chart, ref_date=None):
             "title": "Career & Ambition",
             "headline": f"10th Lord {l10_lord} ({l10_g['strength_label']}) · D10 {l10_g.get('d10_dignity', 'Neutral')}",
             "paragraphs": [
-                f"Your career house (10th) is ruled by {l10_lord} ({l10_g['strength_score']}/100, D10 Dashamsha {l10_g.get('d10_dignity', 'Neutral')}), placed in House {l10_g['house']} ({HOUSE_THEMES[l10_g['house']]})." + (f" Directly influencing your career house: {h10_extra}." if h10_extra else ""),
-                f"Your 10th-house Ashtakavarga strength is {para['sav_by_house'][10]} points ({'strong' if para['sav_by_house'][10] >= 28 else 'steady'}), and KP places {kp['cusps'][9]['sub_lord']} as your career sub-lord—pointing to steady skill mastery and real-world execution.",
+                f"Your career house (10th) is ruled by {l10_lord} ({l10_g['strength_score']}/100, D10 Dashamsha {l10_g.get('d10_dignity', 'Neutral')}), placed in House {l10_g['house']} ({HOUSE_THEMES[l10_g['house']]})." + (f" Directly influencing your career house: {h10_extra}." if h10_extra else "") + f" Practically, this points toward {CAREER_DOMAINS.get(l10_lord, 'structured skill mastery')}.",
+                f"With Amatyakaraka {para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet']} ({CAREER_DOMAINS.get(para['jaimini']['chara_karakas']['Amatyakaraka (AmK)']['planet'], 'specialist work')}) and 10th-house SAV {para['sav_by_house'][10]} pts (KP sub-lord {kp['cusps'][9]['sub_lord']}), your strongest rise comes from measurable execution rather than passive roles.",
             ],
             "takeaways": [
                 f"Aim for roles involving {HOUSE_THEMES[l10_g['house']]}.",
@@ -469,8 +493,8 @@ def deep_reading(chart, ref_date=None):
             "title": "Love, Marriage & Bonds",
             "headline": f"7th Lord {l7_lord} · Venus {fr['grahas']['Venus']['strength_label']} (D9 {fr['grahas']['Venus'].get('d9_dignity', 'Neutral')})",
             "paragraphs": [
-                f"Your partnership house (7th) is ruled by {l7_lord} in House {l7_g['house']} ({HOUSE_THEMES[l7_g['house']]})." + (f" Your 7th house has {h7_extra}, which strongly colors how commitment feels." if h7_extra else "") + f" Venus sits in House {fr['grahas']['Venus']['house']} ({fr['grahas']['Venus']['sign_name']}, D9 {fr['grahas']['Venus'].get('d9_dignity', 'Neutral')}).",
-                f"Together, this means you value loyalty, emotional honesty, and real companionship over surface charm. You tend to take relationships seriously and want a partner who respects both your goals and your personal space.",
+                f"Your partnership house (7th) is ruled by {l7_lord} in House {l7_g['house']} ({HOUSE_THEMES[l7_g['house']]})." + (f" Your 7th house has {h7_extra}, which strongly colors commitment." if h7_extra else "") + f" Venus sits in House {fr['grahas']['Venus']['house']} ({fr['grahas']['Venus']['sign_name']}, D9 {fr['grahas']['Venus'].get('d9_dignity', 'Neutral')}).",
+                f"In real life, {PARTNER_STYLE.get(l7_lord, 'steady and loyal')} traits show up strongly in your partner—reinforced by Darakaraka {para['jaimini']['chara_karakas']['Darakaraka (DK)']['planet']} ({PARTNER_STYLE.get(para['jaimini']['chara_karakas']['Darakaraka (DK)']['planet'], 'authentic')}).",
             ],
             "takeaways": [
                 "Communicate expectations early instead of assuming the other person can read your mind.",
