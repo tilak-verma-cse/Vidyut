@@ -19,6 +19,7 @@ import horizons
 import guide
 import astro_deep
 import proof
+import forensic
 
 MONTH_MAP = {
     "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
@@ -188,6 +189,19 @@ def offline_respond(query, chart, date_analyses, hor_info, retrieved_chunks):
     if any(k in q for k in ("health", "stress", "sleep", "energy", "anxiety", "tired")):
         matched = True
         out.append(_sec_markdown(sec_map["health"]))
+    if any(k in q for k in ("injury", "accident", "burn", "scar", "mark", "head", "face", "childhood", "surgery", "forensic")):
+        matched = True
+        fs = forensic.forensic_scan(chart, ref_str)
+        pp = fs["primary_physical"]
+        cw = ", ".join(f"{w['month_year']} (Age {w['age']}, {w['chapter']})" for w in fs["childhood_windows"][:2]) or "None flagged"
+        yw = ", ".join(f"{w['month_year']} (Age {w['age']}, {w['chapter']})" for w in fs["youth_adult_windows"][:2]) or "None flagged"
+        out.append(
+            f"### Forensic Physical & Mark Signature\n"
+            f"- **Body Zone:** {pp['body_area']}\n"
+            f"- **Likely Cause / Material:** {pp['likely_cause']} — {pp['cause_detail']}\n"
+            f"- **Childhood Trigger Windows (Ages 1–12):** {cw}\n"
+            f"- **Youth / Adult Trigger Windows (13+):** {yw}"
+        )
 
     if not matched and not out:
         out.append(_sec_markdown(sec_map["personality"]))
@@ -272,6 +286,16 @@ def build_system_prompt(chart, date_analyses, hor_info, retrieved_chunks):
     ]
     for ch in retrieved_chunks:
         blocks.append(f"[{ch['source']}] {ch['text']}")
+    try:
+        fs = forensic.forensic_scan(chart, hor_info["ref_date"])
+        pp = fs["primary_physical"]
+        cw = ", ".join(f"{w['month_year']} (Age {w['age']})" for w in fs["childhood_windows"][:2])
+        yw = ", ".join(f"{w['month_year']} (Age {w['age']})" for w in fs["youth_adult_windows"][:2])
+        blocks.append("")
+        blocks.append("=== FORENSIC SIGNATURES ===")
+        blocks.append(f"Primary Physical Zone: {pp['body_area']} | Cause: {pp['likely_cause']} | Childhood: {cw} | Youth/Adult: {yw}")
+    except Exception:
+        pass
     return "\n".join(blocks)
 
 

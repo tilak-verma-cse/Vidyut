@@ -165,6 +165,7 @@
         <button class="seg-tab ${PROOF.tab === "past" ? "active" : ""}" data-t="past">1. Past-Event Proof</button>
         <button class="seg-tab ${PROOF.tab === "reverse" ? "active" : ""}" data-t="reverse">2. Blind Reverse Date</button>
         <button class="seg-tab ${PROOF.tab === "rectify" ? "active" : ""}" data-t="rectify">3. Birth-Time Check</button>
+        <button class="seg-tab ${PROOF.tab === "forensic" ? "active" : ""}" data-t="forensic">4. Deep Forensic Proof</button>
       </div><div id="pf-body"></div>`;
     root.querySelectorAll("#pf-tabs .seg-tab").forEach((b) => b.onclick = () => { PROOF.tab = b.dataset.t; renderProof(root); });
     const body = document.getElementById("pf-body");
@@ -210,6 +211,35 @@
           <div class="big-num" style="color:var(--blue)">${p.match_pct}%</div></div>
           <div class="card"><div class="card-kicker">Likely Scenarios</div><ul style="margin-left:18px;font-size:13.5px">${(p.likely_scenarios || p.signals).map((s) => `<li>${esc(s)}</li>`).join("")}</ul></div>`;
       };
+    } else if (PROOF.tab === "forensic") {
+      body.innerHTML = `<div class="card"><p class="sub">Scanning childhood-to-present Mars, Saturn, Rahu/Ketu, Khara &amp; BNN degree locks...</p></div>`;
+      const F = (await post("/api/proof/forensic", { profile: prof, date: st.refDate })).forensic;
+      const pp = F.primary_physical;
+      const rMap = getRatings(pid);
+      const renderWinCards = (arr, emptyMsg) => arr.length ? `<div class="grid-2">${arr.map((w) => {
+        const cur = rMap[w.id] || "";
+        return `<div class="card mb-16"><div style="display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;"><span class="card-kicker">${esc(w.month_year)} &middot; Age ${w.age}</span><span class="pill blue">${esc(w.chapter)}</span></div>
+          <h3 style="margin:4px 0">${esc(w.body_area)}</h3>
+          <p class="sub" style="font-size:13.5px;margin-bottom:6px"><b>Likely Cause:</b> ${esc(w.likely_cause)}</p>
+          <p class="sub" style="font-size:13px;margin-bottom:8px">${esc(w.why_exact_month)}</p>
+          <details class="fold" style="margin-bottom:10px;"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Why this exact month?</summary><ul style="margin:6px 0 0 18px;font-size:12.5px">${w.signals.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>
+          <div style="display:flex;gap:6px;"><button class="btn sm ${cur === "spot" ? "green" : ""}" data-fr="spot" data-fid="${esc(w.id)}">Spot On</button><button class="btn sm ${cur === "close" ? "yellow" : ""}" data-fr="close" data-fid="${esc(w.id)}">Close</button><button class="btn sm ${cur === "miss" ? "red" : ""}" data-fr="miss" data-fid="${esc(w.id)}">Missed</button></div></div>`;
+      }).join("")}</div>` : `<div class="card mb-16"><p class="sub">${esc(emptyMsg)}</p></div>`;
+
+      body.innerHTML = `
+        <div class="hero-banner mb-16"><div>
+          <div class="card-kicker">Primary Physical &amp; Mark Fingerprint &middot; ${esc(F.precision_mode)}</div>
+          <h2>${esc(pp.body_area)}</h2>
+          <p class="sub"><b>Likely Cause / Material:</b> ${esc(pp.likely_cause)} &mdash; ${esc(pp.cause_detail)}</p>
+          <ul style="margin:8px 0 0 18px;font-size:13px;">${pp.evidence.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>
+          <div style="text-align:right"><span class="pill yellow">Khara: ${esc(F.technical_markers.khara_sign)}</span><div class="sub" style="margin-top:6px;font-size:12px">64th D9: ${esc(F.technical_markers.nav64_lagna)}</div></div></div>
+        <h3 class="mb-8">Childhood Trigger Windows (Ages 1&ndash;12)</h3>
+        ${renderWinCards(F.childhood_windows, "No sharp childhood convergence windows flagged.")}
+        <h3 class="mb-8">Youth &amp; Adult Trigger Windows (Age 13+)</h3>
+        ${renderWinCards(F.youth_adult_windows, "No sharp youth/adult convergence windows flagged.")}
+        <div class="grid-2 mb-16">${F.extra_marks.map((m) => `<div class="card"><div class="card-kicker">${esc(m.title)}</div><p class="sub">${esc(m.detail)}</p></div>`).join("")}</div>
+        <p class="sub" style="font-size:12.5px">${esc(F.honest_note)}</p>`;
+      body.querySelectorAll("[data-fr]").forEach((b) => b.onclick = () => { setRating(pid, b.dataset.fid, b.dataset.fr); renderProof(root); });
     } else {
       body.innerHTML = `<div class="card mb-16"><div class="card-kicker">Birth-Time Check &amp; Calibrator</div>
         <div class="ctrl-row" style="margin-bottom:10px;">

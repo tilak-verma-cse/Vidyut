@@ -15,6 +15,7 @@ import engine
 import horizons
 import guide
 import proof
+import forensic
 import astro_deep
 import chatbot
 import security
@@ -345,6 +346,11 @@ class VidyutHandler(BaseHTTPRequestHandler):
                 prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
                 dt = security.validate_date_str(body.get("date"))
                 return self._send_json({"reverse": proof.reverse_date_check(engine.compute_chart(prof), dt)})
+
+            if p == "/api/proof/forensic":
+                prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE
+                ref_dt = security.validate_date_str(body["date"]) if body.get("date") else None
+                return self._send_json({"forensic": forensic.forensic_scan(engine.compute_chart(prof), ref_dt)})
 
             if p == "/api/proof/rectify":
                 prof = security.validate_profile(body["profile"]) if body.get("profile") else engine.SAMPLE_PROFILE

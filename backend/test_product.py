@@ -471,12 +471,43 @@ def test_accuracy_v2_deep(chart):
     print("PASS test_accuracy_v2_deep")
 
 
+def test_forensic_proof():
+    import forensic
+    tilak = {
+        "name": "Tilak", "year": 2006, "month": 3, "day": 19,
+        "hour": 14, "minute": 54, "second": 0, "tz": 5.5,
+        "lat": 28.0444, "lon": 76.1083, "gender": "male", "place": "Narnaul",
+    }
+    tc = engine.compute_chart(tilak)
+    fs = forensic.forensic_scan(tc, "2026-12-04")
+    assert "Head" in fs["primary_physical"]["body_area"]
+    assert "Metal" in fs["primary_physical"]["likely_cause"] or "iron" in fs["primary_physical"]["likely_cause"].lower()
+    assert fs["childhood_windows"] and fs["youth_adult_windows"]
+
+    # Synthetic H2 face-burn check (zero hardcoding)
+    burn_chart = engine.compute_chart(engine.SAMPLE_PROFILE)
+    h2_sign = (burn_chart["parashari"]["lagna"]["sign"] + 1) % 12
+    for p in ("Sun", "Mars", "Ketu"):
+        burn_chart["parashari"]["grahas"][p]["house"] = 2
+        burn_chart["parashari"]["grahas"][p]["sign"] = h2_sign
+        burn_chart["parashari"]["grahas"][p]["nakshatra"] = "Krittika"
+    bfs = forensic.detect_forensic_signatures(burn_chart)
+    assert "Face" in bfs["primary_physical"]["body_area"]
+    assert "Heat" in bfs["primary_physical"]["cause_short"] or "burn" in bfs["primary_physical"]["cause_short"].lower()
+
+    # Chatbot forensic routing
+    cb = chatbot.ask_chatbot("Did I have any childhood injury or mark?", tc, backend="vidyut-core", ref_date="2026-12-04")
+    assert "Forensic Physical & Mark Signature" in cb["reply"]
+    print("PASS test_forensic_proof")
+
+
 if __name__ == "__main__":
     chart = test_engine_and_polar_cache()
     test_horizons(chart)
     test_guide_luck_and_match(chart)
     test_proof_family_decision_suite(chart)
     test_accuracy_v2_deep(chart)
+    test_forensic_proof()
     test_security_unit()
     test_chatbot_horizons_and_vidyut_llm(chart)
     test_http_security_and_routes()
