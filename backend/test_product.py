@@ -446,11 +446,37 @@ def test_proof_family_decision_suite(chart):
     print(f"PASS test_proof_family_decision_suite (past={pe_ms:.0f}ms, rectify={rc_ms:.0f}ms)")
 
 
+def test_accuracy_v2_deep(chart):
+    import proof, guide, astro_deep
+    assert engine.vedic_aspects("Saturn", 0) == [2, 6, 9]
+    assert "d10_lagna_sign" in chart["parashari"]
+    for g in chart["parashari"]["grahas"].values():
+        for k in ("strength_score", "bav_natal", "vargottama", "combust", "neecha_bhanga", "d10_house"):
+            assert k in g, f"Missing {k} on graha"
+
+    day = horizons._compute_single_day(chart, horizons.datetime.date(2026, 12, 2))
+    assert "moon_bav" in day["score_breakdown"] and "climate" in day["score_breakdown"]
+    assert 0 <= day["moon_bav_bindus"] <= 8
+    blob = " ".join(day["dos"] + day["watch_outs"] + [day["tarabala"]])
+    for banned in ("Apex Spark", "Static Drift", "Star Beat", "Zone Battery", "Mind Sync", "Low-Battery Dip", "Speed-Bump Beat"):
+        assert banned not in blob, f"Banned jargon found: {banned}"
+
+    unk = {**engine.SAMPLE_PROFILE, "birth_precision": "unknown"}
+    uc = engine.compute_chart(unk)
+    assert guide.confidence(uc)["level"] == "Moon-First Safe Mode"
+    assert astro_deep.deep_reading(uc, "2026-12-02")["hero"]["precision_mode"] == "moon_first"
+    assert proof.reverse_date_check(uc, "2024-03-15")["sky_snapshot"]["precision_mode"] == "moon_first"
+    rc = proof.rectify_birth_time(engine.SAMPLE_PROFILE, [{"date": "2022-06-15", "category": "twist"}, {"date": "2024-03-15", "category": "win"}], rising_vibe="deep", window_min=120)
+    assert "best_hour" in rc and "best_minute" in rc and len(rc["candidates"]) == 25
+    print("PASS test_accuracy_v2_deep")
+
+
 if __name__ == "__main__":
     chart = test_engine_and_polar_cache()
     test_horizons(chart)
     test_guide_luck_and_match(chart)
     test_proof_family_decision_suite(chart)
+    test_accuracy_v2_deep(chart)
     test_security_unit()
     test_chatbot_horizons_and_vidyut_llm(chart)
     test_http_security_and_routes()

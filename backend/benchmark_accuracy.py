@@ -105,12 +105,15 @@ def run_benchmark():
     top3_hits = 0
     total_events = 0
     true_scores = []
-    quiet_scores = []
+    other_scores = []
+    quiet_all_scores = []
     moon_top3_hits = 0
     moon_total = 0
+    rising_signs = set()
 
     for case in BENCHMARK_CASES:
         ch = engine.compute_chart(case["profile"])
+        rising_signs.add(ch["parashari"]["lagna"]["sign_name"])
         for dt_s, expected_cat in case["events"]:
             y, m, d = [int(x) for x in dt_s.split("-")]
             jd = swe.julday(y, m, d, 12.0 - ch["profile"]["tz"], swe.GREG_CAL)
@@ -122,12 +125,13 @@ def run_benchmark():
             if expected_cat in ranked[:3]:
                 top3_hits += 1
             true_scores.append(pts[expected_cat]["score"])
+            other_scores.extend(pts[c]["score"] for c in all_cats if c != expected_cat)
 
         for q_s in case["quiet"]:
             y, m, d = [int(x) for x in q_s.split("-")]
             jd = swe.julday(y, m, d, 12.0 - ch["profile"]["tz"], swe.GREG_CAL)
             pts = proof._score_point(ch, jd, q_s, all_cats, is_daily=True)
-            quiet_scores.append(max(pts[c]["score"] for c in all_cats))
+            quiet_all_scores.extend(pts[c]["score"] for c in all_cats)
 
         # Birth-time uncertainty resilience (+45m shift with approx_1h)
         shifted = dict(case["profile"])
@@ -149,14 +153,16 @@ def run_benchmark():
     t3_rate = (top3_hits / total_events) * 100.0
     m3_rate = (moon_top3_hits / moon_total) * 100.0
     mean_true = sum(true_scores) / len(true_scores)
-    mean_quiet = sum(quiet_scores) / len(quiet_scores)
+    mean_other = sum(other_scores) / len(other_scores)
+    mean_quiet = sum(quiet_all_scores) / len(quiet_all_scores)
 
-    print(f"Benchmark Cases: {len(BENCHMARK_CASES)} charts, {total_events} dated events")
+    print(f"Benchmark Cases: {len(BENCHMARK_CASES)} charts ({len(rising_signs)} Rising signs), {total_events} dated events")
     print(f"Reverse-Date Top-2 Hit Rate: {t2_rate:.1f}% (random baseline 28.6%)")
     print(f"Reverse-Date Top-3 Hit Rate: {t3_rate:.1f}% (random baseline 42.9%)")
     print(f"Moon-First (+45m shifted) Top-3 Hit Rate: {m3_rate:.1f}%")
-    print(f"Mean Score — True Events: {mean_true:.1f} vs Quiet Controls Max: {mean_quiet:.1f}")
-    assert t3_rate >= 50.0, f"Top-3 hit rate {t3_rate:.1f}% below 50% threshold"
+    print(f"Mean Score — True Events: {mean_true:.1f} vs Non-Expected: {mean_other:.1f} vs Quiet Controls: {mean_quiet:.1f}")
+    assert t3_rate >= 55.0, f"Top-3 hit rate {t3_rate:.1f}% below 55% threshold"
+    assert mean_true > mean_quiet and mean_true > mean_other, "Expected positive score lift over controls"
     print("PASS benchmark_accuracy")
 
 

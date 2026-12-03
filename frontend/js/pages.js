@@ -289,8 +289,9 @@
 
   // ------------------------------------------------------------ 5. AI GUIDE
   function renderAi(root) {
-    root.innerHTML = `<div class="card-head mb-16"><div><div class="card-kicker">Plain-English Astrologer</div><h1>AI Guide</h1></div>
+    root.innerHTML = `<div class="card-head mb-16"><div><div class="card-kicker">Plain-English Astrologer <span id="ai-engine-pill" class="pill">Built-in Deep Engine</span></div><h1>AI Guide</h1></div>
       <button class="btn sm" onclick="VidyutApp.clearChat()">New Chat</button></div>
+      <details class="fold mb-16"><summary style="font-size:12.5px;font-weight:700;cursor:pointer;">Want full Cloud LLM synthesis? (Optional free Gemini / Groq key)</summary><p class="sub" style="margin-top:6px;font-size:12.5px;">Add <code>GEMINI_API_KEY</code> or <code>GROQ_API_KEY</code> in your Render environment variables to upgrade from the built-in deterministic engine to live natural-language synthesis.</p></details>
       <div class="card" style="padding:0;overflow:hidden;display:flex;flex-direction:column;height:600px;">
         <div style="padding:10px 14px;border-bottom:1.5px dashed var(--dot);display:flex;gap:6px;flex-wrap:wrap;">
           <button class="btn sm yellow" onclick="VidyutApp.askQuick('Explain my active life chapter in simple words')">Current Chapter</button>
@@ -304,6 +305,14 @@
           <button class="btn blue" type="submit">Send</button>
         </form></div>`;
     A().renderChatFeeds();
+    A().apiJson("/health").then((h) => {
+      const p = document.getElementById("ai-engine-pill");
+      if (p && h) {
+        const cloud = (h.ai_providers || []).includes("vidyut-llm");
+        p.textContent = cloud ? `Cloud LLM Active (${h.llm})` : "Built-in Deep Engine";
+        p.className = cloud ? "pill green" : "pill blue";
+      }
+    }).catch(() => {});
   }
 
   // ------------------------------------------------------------ 6. PRO CHARTS
@@ -312,7 +321,7 @@
     const st = A().getState(), c = st.chart, pa = c.parashari, kp = c.kp, bz = c.bazi, y = st.horizons.yearly;
     root.innerHTML = `<div class="card-head mb-16"><div><div class="card-kicker">Technical Charts</div><h1>Pro Charts</h1></div>
       <div class="seg-tabs" id="pr-tabs">
-        <button class="seg-tab ${PRO_S.tab === "kundali" ? "active" : ""}" data-t="kundali">Kundali (D1/D9)</button>
+        <button class="seg-tab ${PRO_S.tab === "kundali" ? "active" : ""}" data-t="kundali">Kundali (D1/D9/D10)</button>
         <button class="seg-tab ${PRO_S.tab === "dasha" ? "active" : ""}" data-t="dasha">Dashas &amp; KP</button>
         <button class="seg-tab ${PRO_S.tab === "bazi" ? "active" : ""}" data-t="bazi">BaZi &amp; Western</button>
         <button class="seg-tab ${PRO_S.tab === "annual" ? "active" : ""}" data-t="annual">Annual Wave</button>
